@@ -1,0 +1,130 @@
+@media (max-width: 1050px) {
+	.grid {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.shell {
+		grid-template-columns: 216px minmax(0, 1fr);
+	}
+	.shell aside {
+		padding-inline: 8px;
+	}
+	.metrics section {
+		padding: 16px;
+	}
+	.detail {
+		grid-template-columns: 1fr;
+	}
+}
+@media (max-width: 800px) {
+	.longName {
+		display: none;
+	}
+	.auth,
+	.shell {
+		display: block;
+	}
+	.auth aside,
+	.shell aside,
+	.hero img,
+	.chat > .empty,
+	.chat.selected .threads {
+		display: none;
+	}
+	.shell .brand {
+		margin-bottom: 16px;
+	}
+	.auth main .brand,
+	.mobile {
+		display: flex;
+	}
+	.auth main .brand {
+		margin-bottom: 44px;
+	}
+	.shell.open aside {
+		display: flex;
+		position: fixed;
+		top: 72px;
+		height: calc(100dvh - 72px);
+		width: 100%;
+		z-index: 2;
+	}
+	header {
+		height: 72px;
+		padding: 10px 3%;
+	}
+	.row {
+		gap: 8px;
+	}
+	header span,
+	header .row {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	header .row {
+		max-width: 46%;
+		flex-shrink: 0;
+	}
+	.chat {
+		grid-template-columns: 1fr;
+	}
+	.workspace main {
+		margin-top: 22px;
+	}
+	.hero {
+		padding: 24px;
+	}
+	.metrics {
+		grid-template-columns: repeat(2, 1fr);
+		gap: 10px;
+	}
+	.admin .metrics {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.panel {
+		padding: 18px;
+	}
+	input,
+	textarea,
+	select {
+		font-size: 16px;
+	}
+	.shell.open header {
+		position: fixed;
+		top: 0;
+		width: 100%;
+		z-index: 3;
+	}
+}
+@media (max-width: 540px) {
+	.grid,
+	.choices {
+		grid-template-columns: 1fr;
+	}
+	.metrics section:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
+	.hero .btn,
+	.pill,
+	.filters button {
+		padding: 9px 12px;
+	}
+	.filters .row {
+		flex-wrap: wrap;
+	}
+	.thread {
+		padding: 12px;
+	}
+	.auth main {
+		padding: 32px 6%;
+	}
+	.spread {
+		flex-wrap: wrap;
+	}
+	.workspace main {
+		gap: 18px;
+	}
+	.detail .photo {
+		min-height: 220px;
+	}
+}

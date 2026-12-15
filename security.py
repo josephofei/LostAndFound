@@ -116,6 +116,7 @@ def protect(app):
                 abort(404)
             return
         if request.endpoint in {
+            "pages.frontend",
             "pages.login",
             "pages.register",
             "pages.forgot_password",
@@ -202,6 +203,7 @@ def sign_in(account=None, admin=None):
 def csrf():
     return jsonify(
         csrf_token=generate_csrf(),
+        short_name=current_app.config["COMMUNITY_SHORT_NAME"],
         community=current_app.config["COMMUNITY_NAME"],
         domain=current_app.config["CAMPUS_DOMAIN"],
     )

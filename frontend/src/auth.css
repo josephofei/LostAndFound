@@ -1,0 +1,78 @@
+.auth {
+	display: grid;
+	grid-template-columns: 47% 1fr;
+	min-height: 100dvh;
+	background: white;
+}
+.auth aside,
+.hero,
+.admin aside {
+	background: var(--navy);
+	color: white;
+}
+.auth aside {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 28px;
+	padding: 6vh 6vw;
+}
+.hero h1,
+.auth aside h1,
+.admin .brand,
+.auth aside .brand {
+	color: white;
+}
+.admin .brand svg,
+.auth aside .brand svg {
+	color: #86c4ff;
+}
+.auth aside h1 {
+	font-size: clamp(2rem, 3vw, 3.1rem);
+	max-width: 18ch;
+}
+.auth aside img {
+	width: 95%;
+	max-height: 34vh;
+	display: block;
+	margin: 0 auto 30px;
+}
+.auth aside p {
+	font-size: 1.1rem;
+	max-width: 44ch;
+	margin-top: 18px;
+}
+.auth aside p,
+.auth aside small {
+	color: #d3e3f9;
+}
+.auth main {
+	display: grid;
+	place-items: center;
+	padding: 40px 7%;
+}
+.auth main > div {
+	width: min(100%, 410px);
+}
+.auth main .brand,
+.mobile {
+	display: none;
+}
+.auth main p {
+	margin: 12px 0 24px;
+}
+.auth form {
+	margin: 28px 0 22px;
+}
+.auth form > a {
+	text-align: right;
+	font-size: 0.92rem;
+}
+.auth main > div > p:last-of-type {
+	text-align: center;
+}
+.auth .muted {
+	justify-content: center;
+	border-top: 1px solid var(--line);
+	padding-top: 22px;
+}

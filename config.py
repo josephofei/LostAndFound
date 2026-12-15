@@ -75,6 +75,7 @@ def settings(environment, instance, testing_url, upload_folder):
         COMMUNITY_NAME=env.get(
             "COMMUNITY_NAME", "Southern Connecticut State University"
         ),
+        COMMUNITY_SHORT_NAME=env.get("COMMUNITY_SHORT_NAME") or ("SCSU" if not env.get("COMMUNITY_NAME") else "Community"),
         CAMPUS_DOMAIN=env.get("CAMPUS_DOMAIN", "southernct.edu").lower(),
         SESSION_COOKIE_SECURE=production,
         SESSION_COOKIE_HTTPONLY=True,

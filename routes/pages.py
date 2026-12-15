@@ -40,3 +40,18 @@ def admin_login_page():
 @bp.get("/admin-register")
 def admin_register_page():
     return render_template("admin_register.html")
+
+
+@bp.get("/app/", defaults={"asset": "index.html"})
+@bp.get("/app/assets/<asset>")
+def frontend(asset):
+    from flask import current_app, send_from_directory, abort
+    from pathlib import Path
+    import re
+
+    if asset != "index.html" and not re.fullmatch(r"[\w.-]+\.(js|css|woff2|svg)", asset):
+        abort(404)
+    return send_from_directory(
+        Path(current_app.root_path) / "frontend" / "dist",
+        asset if asset == "index.html" else "assets/" + asset,
+    )

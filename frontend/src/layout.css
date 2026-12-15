@@ -1,0 +1,91 @@
+.shell {
+	display: grid;
+	grid-template-columns: 246px minmax(0, 1fr);
+}
+.shell aside,
+header,
+section,
+.panel,
+.card {
+	background: white;
+	border: 1px solid var(--line);
+}
+.shell aside {
+	height: 100dvh;
+	position: sticky;
+	top: 0;
+	padding: 25px 16px;
+	display: flex;
+	flex-direction: column;
+	overflow: auto;
+}
+.shell .brand {
+	margin: 0 9px 38px;
+}
+nav {
+	flex: 1;
+}
+nav a,
+.shell aside button {
+	display: flex;
+	align-items: center;
+	gap: 13px;
+	padding: 13px 14px;
+	margin: 3px 0;
+	border-radius: 9px;
+	color: #475e78;
+	font-size: 0.94rem;
+	font-weight: 530;
+}
+.admin aside {
+	background: var(--navy);
+}
+.admin nav a,
+.admin aside button {
+	color: white;
+}
+nav a:hover,
+nav a.active,
+.threads .current,
+.threads a:hover {
+	background: #eaf1ff;
+	color: #164dc3;
+	text-decoration: none;
+}
+.admin nav a.active,
+.admin nav a:hover {
+	background: #30537e;
+	color: white;
+}
+header {
+	padding: 14px 4%;
+	font-size: 0.92rem;
+	font-weight: 550;
+	border-left: 0;
+	overflow-wrap: anywhere;
+}
+header span {
+	color: #536781;
+}
+.avatar {
+	border-radius: 50%;
+	background: #e0ebff;
+	color: #173e80;
+	width: 36px;
+	line-height: 36px;
+	text-align: center;
+	flex-shrink: 0;
+}
+.workspace main {
+	width: 92%;
+	max-width: 1230px;
+	margin: 32px auto 72px;
+	gap: 24px;
+}
+section,
+.panel,
+.card {
+	border-radius: 15px;
+	padding: 24px;
+	box-shadow: var(--shadow);
+}

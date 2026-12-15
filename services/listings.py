@@ -113,6 +113,8 @@ def paginate(stmt, encode):
 def search():
     args = request.args
     stmt = db.select(Post)
+    if args.get("mine") == "1":
+        stmt = stmt.where(Post.user_id == g.user.id)
     for key, values, column in [
         ("category", CATEGORIES, Post.category),
         ("location", LOCATIONS, Post.location),

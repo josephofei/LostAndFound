@@ -200,3 +200,22 @@ def test_concurrent_approval(owner, student):
         with pytest.raises(IntegrityError):
             db.session.commit()
         db.session.rollback()
+
+
+def test_frontend_support(admin, owner, student):
+    c, _ = student()
+    assert c.get("/api/listings?mine=1").json["total"] == 0
+    assert owner.get("/api/listings?mine=1").json["total"] == 1
+    post(c, "/api/listings/1/claims")
+    assert (
+        owner.get("/api/claims?direction=incoming").json["items"][0]["title"] == "Book"
+    )
+    assert c.get("/api/claims?direction=incoming").json["total"] == 0
+    assert c.get("/api/claims?direction=outgoing").json["total"] == 1
+    post(c, "/api/report", json=dict(post_id=1, reason="False Claim"))
+    post(c, "/api/feedback", json=dict(rating=4))
+    for page in ("reports", "feedback"):
+        assert c.get("/api/admin/" + page).status_code == 403
+        assert admin.get("/api/admin/" + page).json["total"] == 1
+    assert admin.get("/api/admin/stats").json["username"] == "test-admin"
+    assert admin.get("/api/admin/users?q=absent").json["total"] == 0

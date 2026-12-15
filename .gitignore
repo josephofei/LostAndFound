@@ -43,3 +43,7 @@ logs/
 security-reports/
 gitleaks-report*.json
 .phase2b/
+
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/

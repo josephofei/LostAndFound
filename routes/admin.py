@@ -1,4 +1,5 @@
-from flask import Blueprint
+from flask import Blueprint, request, g
+from validation import text
 from flask import abort, jsonify, render_template
 from models import Account, Post, Report, Feedback, db
 from security import revoke
@@ -52,6 +53,7 @@ def admin_toggle_claimed(post_id):
 @bp.get("/api/admin/stats")
 def stats():
     return jsonify(
+        username=g.admin.admin_username,
         total_users=Account.query.count(),
         banned_users=Account.query.filter_by(is_banned=True).count(),
         total_posts=Post.query.count(),
@@ -65,7 +67,13 @@ def stats():
 def users():
     return jsonify(
         paginate(
-            db.select(Account).order_by(Account.id),
+            db.select(Account)
+            .where(
+                Account.name.icontains(
+                    text(request.args, "q", 120, True), autoescape=True
+                )
+            )
+            .order_by(Account.id),
             lambda a: dict(id=a.id, name=a.name, is_banned=bool(a.is_banned)),
         )
     )
@@ -96,3 +104,32 @@ def moderate(post_id):
         abort(400)
     set_claim(db.get_or_404(Post, post_id), status == "claimed")
     return jsonify(status=status)
+
+
+@bp.get("/api/admin/reports")
+def reports():
+    return jsonify(
+        paginate(
+            db.select(Report).order_by(Report.id.desc()),
+            lambda r: dict(
+                id=r.id,
+                post_id=r.post_id,
+                title=r.post.item_name,
+                reason=r.reason,
+                status=r.status,
+                date=r.created_at,
+            ),
+        )
+    )
+
+
+@bp.get("/api/admin/feedback")
+def feedback():
+    return jsonify(
+        paginate(
+            db.select(Feedback).order_by(Feedback.id.desc()),
+            lambda f: dict(
+                id=f.id, rating=f.rating, comment=f.comment, date=f.created_at
+            ),
+        )
+    )

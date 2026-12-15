@@ -8,12 +8,12 @@ LostAndFound began as a collaborative CSC 330 software engineering project at So
 
 ---
 
-See the [API reference](API.md) for session setup, search filters and claim decisions. The current dashboard retains client-side filters and direct owner status controls. Claim requests are API-only.
+See the [API reference](API.md) for session setup, search filters and claim decisions. The React client uses server-side filters and supports incoming and outgoing claim requests. The original Jinja interface remains at the root URL.
 
 ## Features
 
 - **Post listings** — Upload a photo, add a description, category, and location for a lost or found item
-- **Live dashboard** — Auto-refreshes every 30 seconds to show newly posted items without a manual page reload
+- **Dashboard** — View real listing totals and recent posts. The legacy dashboard also polls for new items.
 - **Search & filter** — Filter listings by category (Accessories, Apparel, Books, Electronics, etc.) or search by keyword
 - **Claim toggle** — Listing owners can mark their post as Claimed/Active; claimed items get a visual overlay
 - **Messaging** — Students can connect with listing owners directly through in-app messaging
@@ -33,14 +33,14 @@ See the [API reference](API.md) for session setup, search filters and claim deci
 | ORM | Flask-SQLAlchemy |
 | Auth | Flask sessions + Werkzeug password hashing |
 | Email | Flask-Mail (Gmail SMTP) |
-| Frontend | Vanilla JS, Jinja2 templates, custom CSS |
+| Frontend | React, TypeScript, React Router, Vite and CSS, with legacy Jinja pages |
 | Deployment | Google Cloud Run (GCP) via Dockerfile |
 
 ---
 
 ## Local Setup
 
-Use Python 3.11 and SQLite 3.35 or newer. Run from the repository root.
+Use Python 3.11, SQLite 3.35 or newer and Node 22.23.3. Run from the repository root.
 
 ```bash
 python3.11 -m venv .venv
@@ -55,10 +55,22 @@ for SECRET_KEY and, if local admin registration is wanted, ADMIN_SETUP_KEY.
 Never share keys or use real student data.
 
 ```bash
+cd frontend
+npm ci --legacy-peer-deps
+npm run check
+npm run lint
+npm test
+npm run build
+cd ..
 python dev.py
 ```
 
-Open [127.0.0.1:5055](http://127.0.0.1:5055/). The launcher initializes
+Open [Lost&Found](http://127.0.0.1:5055/app/#/login) or [administrator sign in](http://127.0.0.1:5055/app/#/admin-login). Flask serves the Vite build and API from the same origin. Rebuild after frontend changes. The browser keeps session credentials in HTTP-only cookies. CSRF tokens are requested before writes. Inter and Lucide ship locally.
+
+With Chrome installed, run `python tests/browser.py` after building. This launches an isolated Flask server with a temporary upload directory, an in-memory database and suppressed email. Playwright writes synthetic screenshots to ignored `frontend/test-results/`. The test runner requires no real account credentials.
+
+
+Legacy interface at [127.0.0.1:5055](http://127.0.0.1:5055/). The launcher initializes
 `instance/modernization.sqlite3` separately from the old inspection database,
 blocks outbound connections and suppresses mail. Create synthetic accounts in
 this database. Use 12–256 characters for new passwords. Tests use temporary
@@ -92,6 +104,7 @@ remain until reviewed. The command is not scheduled by this repository.
 LostAndFound/
 ├── app.py               # Application factory
 ├── config.py            # Local, test and production settings
+├── frontend/            # React screens, shared UI, styles and browser tests
 ├── routes/              # Flask blueprints
 ├── services/            # Listings and claims
 ├── security.py          # Authentication blueprint and request guards

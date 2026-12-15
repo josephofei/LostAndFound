@@ -1,4 +1,5 @@
-from flask import Blueprint, g, jsonify
+from flask import Blueprint, request, abort, g, jsonify
+from models import Claim, Post, db, User
 from services.claims import request_claim, visible, serialize, decide
 from services.listings import paginate
 from validation import body
@@ -13,7 +14,25 @@ def submit(post_id):
 
 @bp.get("/api/claims")
 def claims():
-    return jsonify(paginate(visible(g.user.id), serialize))
+    stmt = visible(g.user.id)
+    direction = request.args.get("direction")
+    if direction == "incoming":
+        stmt = stmt.where(Post.user_id == g.user.id)
+    elif direction == "outgoing":
+        stmt = stmt.where(Claim.requester_id == g.user.id)
+    elif direction:
+        abort(400)
+
+    def details(c):
+        post = db.session.get(Post, c.post_id)
+        return dict(
+            **serialize(c),
+            title=post.item_name,
+            listing_type=post.listing_type,
+            requester=db.session.get(User, c.requester_id).account.name
+        )
+
+    return jsonify(paginate(stmt, details))
 
 
 @bp.patch("/api/claims/<int:claim_id>")

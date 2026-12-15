@@ -78,3 +78,9 @@ A claim contains id, post_id, requester_id, created_at and state. One pending re
 The admin user ID refers to Account. Listing user_id and claim requester_id refer to User profiles. Reports and feedback remain viewable on the existing administrator page.
 
 Legacy POST aliases remain available with the same permissions and CSRF requirements. /api/profile/update and /api/profile/delete-account use the profile operations above. /api/listings/update/{id} edits an owned listing. /api/admin/delete-post/{id}, /api/admin/toggle-ban/{id} and /api/admin/toggle-claimed/{id} return success. Prefer explicit PATCH states for new clients.
+
+## Frontend additions
+
+Student GET /api/listings?mine=1 scopes results to the current profile. GET /api/claims accepts direction=incoming or outgoing and includes title, listing_type and requester display name for participants.
+
+Administrator GET /api/admin/users supports name search with q. Stats include the current administrator username. GET /api/admin/reports returns paged id, post_id, title, reason, status and date. GET /api/admin/feedback returns paged id, rating, comment and date. Both require administrator sessions and omit email addresses.
