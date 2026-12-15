@@ -32,7 +32,7 @@ def test_factory(monkeypatch):
         create_app("test", testing_url="postgresql://example.invalid/test")
     with pytest.raises(RuntimeError):
         create_app("production")
-    monkeypatch.setenv("DATABASE_URL", "sqlite://")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://localhost/unused")
     monkeypatch.setenv("ENABLE_MAIL", "0")
     prod = create_app("production")
     assert prod.config["SESSION_COOKIE_SECURE"] and not prod.debug
@@ -219,3 +219,49 @@ def test_frontend_support(admin, owner, student):
         assert admin.get("/api/admin/" + page).json["total"] == 1
     assert admin.get("/api/admin/stats").json["username"] == "test-admin"
     assert admin.get("/api/admin/users?q=absent").json["total"] == 0
+
+
+def test_change_password(student, client):
+    user, login = student()
+    assert post(client, "/api/login", json=login).status_code == 200
+    new = secrets.token_urlsafe()
+    payload = dict(
+        current_password=login["password"], new_password=new, confirmation=new
+    )
+    path = "/api/profile/password"
+    assert user.post(path, json=payload).status_code == 400
+    for changes, status in [
+        ({"confirmation": None}, 400),
+        ({"current_password": secrets.token_urlsafe()}, 403),
+        ({"new_password": new[:8], "confirmation": new[:8]}, 400),
+    ]:
+        assert post(user, path, json={**payload, **changes}).status_code == status
+    assert post(user, path, json=payload).status_code == 200
+    for browser in [user, client]:
+        assert browser.get("/api/profile").status_code == 401
+    assert post(user, "/api/login", json=login).status_code == 401
+    assert post(user, "/api/login", json=dict(login, password=new)).status_code == 200
+    assert user.get("/api/profile").json["member_since"]
+    assert (
+        change(user, "profile", nickname=" Sky ", pronouns="they/them").status_code
+        == 200
+    )
+    assert user.get("/api/profile").json["pronouns"] == "they/them"
+
+
+def test_change_limit(student):
+    c, _ = student()
+    for _ in range(5):
+        assert post(c, "/api/profile/password", json={}).status_code == 400
+    assert post(c, "/api/profile/password", json={}).status_code == 429
+
+
+def test_release_guards(client, monkeypatch):
+    assert client.get("/healthz").json["ready"]
+    assert post(client, "/api/profile/password", json={}).status_code == 401
+    monkeypatch.setitem(app.config, "REGISTRATION_OPEN", False)
+    for path in ("register", "admin-register"):
+        assert client.get("/" + path).status_code == 403
+        assert post(client, "/api/" + path, json={}).status_code == 403
+    assert client.get("/profile").status_code == 302
+    assert client.get("/api/profile").status_code == 401

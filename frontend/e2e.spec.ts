@@ -20,8 +20,10 @@ async function register(p: Page, name: string, admin = false) {
 		await p.locator("#setup_key").fill(String(process.env.E2E_SETUP));
 		await p.getByLabel("Username").fill(name);
 	} else {
-		await p.getByLabel("Full name").fill(name);
-		await p.getByLabel("Campus email").fill(`${name}@southernct.edu`);
+		await p
+			.getByLabel("Full name")
+			.fill(name === "River" ? "River Ellis" : name);
+		await p.getByLabel("Campus email").fill(`${name}@example.invalid`);
 		await p.locator("#password").fill(password.slice(0, 5));
 		await click(p, "Create account");
 		await expect(p.getByRole("alert")).toContainText("12");
@@ -135,9 +137,29 @@ test("student to administrator workflow", async ({ page: p, browser }) => {
 	await expect(p.getByRole("button", { name: "Navigation" })).toBeFocused();
 	await click(p, "Navigation");
 	await p.getByText("My profile", { exact: true }).click();
+	const save = p.getByRole("button", { name: "Save Changes" });
+	await expect(save).toBeDisabled();
+	await expect(p.getByText("Member since")).toBeVisible();
+	await expect(p.locator(".identity strong")).toHaveText("RE");
+	expect(
+		await p.evaluate(() => document.documentElement.scrollWidth),
+	).toBeLessThanOrEqual(390);
+	await p.screenshot({
+		path: "test-results/profile-mobile.png",
+		fullPage: true,
+	});
+	await p.setViewportSize({ width: 1366, height: 900 });
+	await p.mouse.move(0, 0);
+	await p.screenshot({ path: "test-results/profile.png", fullPage: true });
+	await p.getByLabel("Pronouns").fill("they/them");
 	await p.getByLabel("Nickname").fill("Sky");
-	await click(p, "Save profile");
+	await save.click();
 	await expect(p.getByText("Profile saved.")).toBeVisible();
+	await p.reload();
+	await expect(p.getByLabel("Nickname")).toHaveValue("Sky");
+	await expect(p.getByLabel("Pronouns")).toHaveValue("they/them");
+	await expect(save).toBeDisabled();
+	await p.setViewportSize({ width: 390, height: 844 });
 	await p.goto(`${url}help`);
 	await click(p, "5 stars");
 	await click(p, "Send feedback");
@@ -197,6 +219,14 @@ test("student to administrator workflow", async ({ page: p, browser }) => {
 	await expect(admin.getByText("Mark claimed")).toBeVisible();
 	await click(admin, "Sign out");
 	await expect(admin).toHaveURL(/admin-login$/);
+	await p.goto(`${url}profile`);
+	await p.getByText("Change password", { exact: true }).click();
+	const replacement = randomBytes(24).toString("hex");
+	await p.locator("#current_password").fill(password);
+	await p.locator("#new_password").fill(replacement);
+	await p.locator("#confirmation").fill(replacement);
+	await click(p, "Update password");
+	await expect(p.getByText("Password updated. Sign in again.")).toBeVisible();
 	await b.close();
 	await admin.close();
 });
@@ -253,7 +283,7 @@ test("tablet pagination, error recovery and student logout", async ({
 	await expect(
 		page.getByRole("heading", { name: "Forgot your password?" }),
 	).toBeVisible();
-	await page.getByLabel("Campus email").fill("nonexistent@southernct.edu");
+	await page.getByLabel("Campus email").fill("nonexistent@example.invalid");
 	await click(page, "Request code");
 	await page.getByLabel("Recovery code").fill("000000");
 	await click(page, "Verify code");

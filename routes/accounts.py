@@ -1,7 +1,9 @@
 from flask import Blueprint
 from flask import abort, g, jsonify, render_template, session
 from models import Admin, Feedback, Report, db
-from security import revoke
+from security import revoke, throttle, valid, password
+from werkzeug.security import generate_password_hash
+from models import Account
 from validation import body, text, remove_photo
 
 bp = Blueprint("accounts", __name__)
@@ -68,7 +70,45 @@ def details():
     return jsonify(
         id=user.id,
         name=user.account.name,
+        member_since=(
+            user.account.created_at.date().isoformat()
+            if user.account.created_at
+            else None
+        ),
+        account_type="Student",
         email=user.account.email,
         nickname=user.nickname,
         pronouns=user.pronouns,
     )
+
+
+@bp.post("/api/profile/password")
+def change_password():
+    account_id = g.user.account_id
+    throttle("change_password", str(account_id))
+    data = body()
+    current = password({"password": data.get("current_password")})
+    new = password({"password": data.get("new_password")}, new=True)
+    if new != data.get("confirmation") or new == current:
+        abort(400, "Confirm a matching, different new password.")
+    stored = db.session.scalar(
+        db.select(Account.password).where(Account.id == account_id)
+    )
+    if not valid(stored, current):
+        abort(403, "Current password is incorrect.")
+    # Reject stale concurrent changes, including a reset from another session.
+    result = db.session.execute(
+        db.update(Account)
+        .where(
+            Account.id == account_id,
+            Account.password == stored,
+            Account.is_banned.is_not(True),
+        )
+        .values(password=generate_password_hash(new))
+    )
+    if result.rowcount != 1:
+        abort(403, "Account changed. Sign in again.")
+    revoke(account_id)
+    db.session.commit()
+    session.clear()
+    return jsonify(success=True)

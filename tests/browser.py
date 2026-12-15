@@ -16,6 +16,7 @@ from migrate import initialize
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=root / ".venv") as folder:
         app = create_app("test", upload_folder=folder)
+        app.config["CAMPUS_DOMAIN"]="example.invalid"
         with app.app_context():
             initialize()
         server = make_server("127.0.0.1", 0, app)

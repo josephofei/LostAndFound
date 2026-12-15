@@ -1,0 +1,48 @@
+x-runtime: &runtime
+  build: .
+  environment: &settings
+    APP_ENV: production
+    SECRET_KEY: ${PORTAL_SIGNING_KEY:?Set a separate random signing key}
+    DATABASE_URL: postgresql+psycopg2://portal:${PORTAL_DB_PASSWORD:?Set a random hex database password}@db/portal
+    COMMUNITY_NAME: ${PORTAL_COMMUNITY:-Southern Connecticut State University}
+    COMMUNITY_SHORT_NAME: ${PORTAL_SHORT_NAME:-SCSU}
+    CAMPUS_DOMAIN: ${PORTAL_DOMAIN:-southernct.edu}
+  security_opt: [no-new-privileges:true]
+services:
+  db:
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PORTAL_BOOTSTRAP_PASSWORD:?required}
+      PORTAL_DB_PASSWORD: ${PORTAL_DB_PASSWORD:?required}
+      PORTAL_MIGRATION_PASSWORD: ${PORTAL_MIGRATION_PASSWORD:?required}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./bootstrap.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "portal"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *runtime
+    environment:
+      <<: *settings
+      DATABASE_URL: postgresql+psycopg2://migrator:${PORTAL_MIGRATION_PASSWORD:?required}@db/portal
+    command: ["python", "migrate.py", "--compose"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    <<: *runtime
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:${PORTAL_PORT:-8080}:8080"]
+    volumes: [photos:/app/instance/uploads]
+volumes:
+  photos:
+  database:

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { api, Logo, Password, useAction, type Config } from "./ui";
 const pages: Record<string, string> = {
@@ -12,10 +12,18 @@ const pages: Record<string, string> = {
 	"admin-register": "Register administrator",
 };
 export function Auth({ page, config }: { page: string; config: Config }) {
+	const changed = useLocation().state?.changed;
 	const go = useNavigate(),
 		a = useAction();
 	const [email, remember] = useState(""),
 		[message, say] = useState("");
+	if (!config.registration_open && page.endsWith("register"))
+		return (
+			<main>
+				<p role="alert">Registration is closed.</p>
+				<Link to="/login">Sign in</Link>
+			</main>
+		);
 	const admin = page.startsWith("admin"),
 		signup = page.endsWith("register"),
 		login = page.endsWith("login"),
@@ -51,6 +59,7 @@ export function Auth({ page, config }: { page: string; config: Config }) {
 										? "A private setup key is required."
 										: `Use your @${config.domain} email address.`}
 					</p>
+					{changed && <p role="status">Password updated. Sign in again.</p>}
 					{message && <p role="status">{message}</p>}
 					<form
 						key={page}
@@ -126,10 +135,16 @@ export function Auth({ page, config }: { page: string; config: Config }) {
 						</button>
 					</form>
 					<p>
-						{login ? "New here? " : ""}
-						<Link to={`/${prefix}${login ? "register" : "login"}`}>
-							{login ? "Create an account" : "Back to sign in"}
-						</Link>
+						{login && !config.registration_open
+							? "Registration is closed."
+							: login
+								? "New here? "
+								: ""}
+						{(!login || config.registration_open) && (
+							<Link to={`/${prefix}${login ? "register" : "login"}`}>
+								{login ? "Create an account" : "Back to sign in"}
+							</Link>
+						)}
 					</p>
 					{login && (
 						<Link className="row muted" to={admin ? "/login" : "/admin-login"}>

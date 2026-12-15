@@ -49,9 +49,22 @@ def frontend(asset):
     from pathlib import Path
     import re
 
-    if asset != "index.html" and not re.fullmatch(r"[\w.-]+\.(js|css|woff2|svg)", asset):
+    if asset not in {"index.html", "THIRD-PARTY.txt"} and not re.fullmatch(
+        r"[\w.-]+\.(js|css|woff2|svg)", asset
+    ):
         abort(404)
     return send_from_directory(
         Path(current_app.root_path) / "frontend" / "dist",
         asset if asset == "index.html" else "assets/" + asset,
     )
+
+
+@bp.get("/healthz")
+def health():
+    from models import db
+
+    # Also check that the latest schema is installed.
+    ready = (
+        db.session.scalar(db.text("SELECT version_num FROM alembic_version")) == "002"
+    )
+    return {"ready": ready}, 200 if ready else 503

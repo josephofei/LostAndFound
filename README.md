@@ -6,154 +6,97 @@ A full-stack web application that helps Southern Connecticut State University st
 
 LostAndFound began as a collaborative CSC 330 software engineering project at Southern Connecticut State University. Joseph Ofei now maintains this independent continuation. The initial commit imports a sanitized snapshot of the team’s application. The original [MIT License](LICENSE) and copyright notice remain in effect.
 
----
+Joseph's independent work includes the modular Flask backend, database migrations, transactional claims, React interface, regression suite and container packaging. Version 1.0 is a local release candidate. Production registration is closed pending email ownership verification.
 
-See the [API reference](API.md) for session setup, search filters and claim decisions. The React client uses server-side filters and supports incoming and outgoing claim requests. The original Jinja interface remains at the root URL.
+![Student dashboard with fictional listings](docs/screenshots/dashboard.png)
 
-## Features
+[Login](docs/screenshots/login.png) · [Mobile dashboard](docs/screenshots/mobile.png) · [Profile](docs/screenshots/profile.png) · [Mobile profile](docs/screenshots/profile-mobile.png) · [Administration](docs/screenshots/admin.png)
 
-- **Post listings** — Upload a photo, add a description, category, and location for a lost or found item
-- **Dashboard** — View real listing totals and recent posts. The legacy dashboard also polls for new items.
-- **Search & filter** — Filter listings by category (Accessories, Apparel, Books, Electronics, etc.) or search by keyword
-- **Claim toggle** — Listing owners can mark their post as Claimed/Active; claimed items get a visual overlay
-- **Messaging** — Students can connect with listing owners directly through in-app messaging
-- **Report system** — Flag inappropriate or false listings for admin review
-- **Admin panel** — Admins can review reports, ban users, and manage listings
-- **Password reset** — Email-based forgot-password flow via Gmail SMTP
-- **Cleanup** — A scheduled CLI command retires listings after 30 days claimed
+All screenshots come from the isolated browser suite. Its fictional users have reserved example.invalid addresses. The notebook illustration is drawn by the test. Missing photos use the built-in package icon.
 
----
+## Workflows
 
-## Tech Stack
+- Report a lost or found item with a description, category, location, date, color and one optional photo. Combine search criteria, sort and page through results.
+- Contact the poster privately. Offer to return a lost item or request a found item. Owners review requests and can approve one, reject or reopen listings.
+- Manage preferences and change passwords. Report listings and submit feedback.
+- Review real totals, moderate listings, review feedback and suspend accounts from a separate administrator interface.
 
-| Layer | Technology |
-|---|---|
-| Backend | Python 3, Flask |
-| Database | SQLite (dev) / PostgreSQL (production) |
-| ORM | Flask-SQLAlchemy |
-| Auth | Flask sessions + Werkzeug password hashing |
-| Email | Flask-Mail (Gmail SMTP) |
-| Frontend | React, TypeScript, React Router, Vite and CSS, with legacy Jinja pages |
-| Deployment | Google Cloud Run (GCP) via Dockerfile |
+## Local development
 
----
-
-## Local Setup
-
-Use Python 3.11, SQLite 3.35 or newer and Node 22.23.3. Run from the repository root.
+Use Python 3.11, SQLite 3.35+, Node 22.23.3 and npm. Run from the repository root. Create the virtual environment only on first setup.
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m pytest -q
+(cd frontend && npm ci --legacy-peer-deps && npm run build)
 ```
 
-For a first run, copy `.env.example` to a private `.env` only if one does not already exist.
-Use a password manager to generate separate random values of at least 32 characters
-for SECRET_KEY and, if local admin registration is wanted, ADMIN_SETUP_KEY.
-Never share keys or use real student data.
+For a first run, create a private .env from [.env.example](.env.example) without replacing existing configuration. Use a password manager to generate independent random values of at least 32 characters for SECRET_KEY and, only for local admin setup, ADMIN_SETUP_KEY. Restrict file permissions with `chmod 600 .env`. Configure COMMUNITY_NAME, COMMUNITY_SHORT_NAME and CAMPUS_DOMAIN together for custom branding.
 
 ```bash
-cd frontend
-npm ci --legacy-peer-deps
-npm run check
-npm run lint
-npm test
-npm run build
-cd ..
-python dev.py
+.venv/bin/python dev.py
 ```
 
-Open [Lost&Found](http://127.0.0.1:5055/app/#/login) or [administrator sign in](http://127.0.0.1:5055/app/#/admin-login). Flask serves the Vite build and API from the same origin. Rebuild after frontend changes. The browser keeps session credentials in HTTP-only cookies. CSRF tokens are requested before writes. Inter and Lucide ship locally.
+Open the [student portal](http://127.0.0.1:5055/app/#/login), [administrator portal](http://127.0.0.1:5055/app/#/admin-login) or [legacy interface](http://127.0.0.1:5055/). Use synthetic accounts. Stop with Control+C. This launcher migrates instance/modernization.sqlite3, binds only to loopback and blocks outgoing connections. Rebuild with `npm --prefix frontend run build` after frontend changes.
 
-With Chrome installed, run `python tests/browser.py` after building. This launches an isolated Flask server with a temporary upload directory, an in-memory database and suppressed email. Playwright writes synthetic screenshots to ignored `frontend/test-results/`. The test runner requires no real account credentials.
+### Disposable demonstration
 
+After building, run `.venv/bin/python demo.py` in a terminal. Choose two different disposable passwords at the hidden prompts. Open [student sign-in](http://127.0.0.1:5056/app/#/login) as `river@example.invalid` or [admin sign-in](http://127.0.0.1:5056/app/#/admin-login) as `moderator`. Use separate browser profiles for simultaneous roles.
 
-Legacy interface at [127.0.0.1:5055](http://127.0.0.1:5055/). The launcher initializes
-`instance/modernization.sqlite3` separately from the old inspection database,
-blocks outbound connections and suppresses mail. Create synthetic accounts in
-this database. Use 12–256 characters for new passwords. Tests use temporary
-SQLite databases and capture email in memory. Optional browser logic checks
-run with `node --test tests/browser.test.js`.
+Each run seeds three fictional students, an administrator and six listings in memory. Uploads use a temporary folder. The launcher suppresses email, disables registration and uses a separate cookie name. Stop with Control+C to discard the demo. Never reuse personal passwords.
 
-### Database and operations
+## Architecture
 
-The factory accepts `local`, `test` and `production` (default). Use `dev.py` for offline local operation. The test configuration ignores deployment settings. To repeat the optional PostgreSQL suite, run `python tests/postgres.py /path/to/postgresql/bin` as a non-root user with a local PostgreSQL installation. The runner creates a temporary cluster inside .venv with TCP disabled and removes it at exit.
-
-Alembic revision 001 creates or adopts the known schema. Revision 002 adds listing types, colors, claim decisions and indexes. Legacy types stay NULL until explicitly selected. Duplicate profiles need review. Upgrades are forward-only. Test on a disposable copy first and restore a backup for rollback. Run a single migration process before starting workers.
-
-
-Use `python migrate.py` once against a backed-up database before starting
-production workers. It creates missing tables and adds known nullable fields.
-Unexpected legacy schemas require manual review. No live schema changes run
-on WSGI import. Production requires HTTPS and a configured DATABASE_URL.
-Enable SMTP only with ENABLE_MAIL=1 and separate mail credentials.
-Uploads go to private `instance/uploads/`. Existing static files are not migrated.
-
-Schedule `flask --app app cleanup` once daily with the intended DATABASE_URL.
-This retires claims timestamped at least 30 days ago, retains participant
-messages and purges expired security records. Untimestamped legacy claims
-remain until reviewed. The command is not scheduled by this repository.
-
----
-
-## Project Structure
-
-```
-LostAndFound/
-├── app.py               # Application factory
-├── config.py            # Local, test and production settings
-├── frontend/            # React screens, shared UI, styles and browser tests
-├── routes/              # Flask blueprints
-├── services/            # Listings and claims
-├── security.py          # Authentication blueprint and request guards
-├── responses.py         # JSON conventions and errors
-├── migrations/          # Alembic environment and revisions
-├── models.py            # SQLAlchemy database models
-├── requirements.txt
-├── Dockerfile           # Container config for GCP Cloud Run
-├── static/
-│   ├── app.css          # Main stylesheet (SCSU-branded)
-│   ├── dashboard.js     # Live polling, search, and filter logic
-│   ├── listing_info.js  # Claim toggle, connect, and report logic
-│   ├── messages.js      # In-app messaging
-│   ├── profile.js       # Profile page (nickname, pronouns, delete account)
-│   └── ...
-└── templates/
-    ├── dashboard.html
-    ├── listing_info.html
-    ├── createlisting.html
-    ├── messages.html
-    ├── profile.html
-    ├── admin.html
-    └── ...
+```mermaid
+flowchart TD
+  UI[React 19 + TypeScript + React Router] -->|Vite build at /app/| F[Flask application factory]
+  Legacy[Jinja + JavaScript] --> F
+  F --> G[Session, CSRF and role checks]
+  G --> B[Blueprints in routes/ and security.py]
+  B --> S[Validation and domain services]
+  S --> ORM[SQLAlchemy models]
+  ORM --> DB[(SQLite or PostgreSQL)]
+  M[Alembic migrations] --> DB
+  S --> U[Private upload storage]
+  B --> E[Optional mail delivery]
 ```
 
----
+The client bundles Inter and Lucide locally. See the [frontend dependency licenses](frontend/public/assets/THIRD-PARTY.txt). Same-origin requests use HTTP-only session cookies and CSRF tokens. Messages poll every four seconds while open. See [API.md](API.md) for request fields, roles and errors.
 
-## Database Models
+### Database
 
-| Model | Description |
+| Model | Relationships and lifetime |
 |---|---|
-| `Account` | Stores name, email, hashed password, and creation date |
-| `User` | Student profile linked to an Account (username, nickname, pronouns, student ID) |
-| `Post` | A lost, found or unclassified legacy listing with category, location, image, and claim status |
-| `Claim` | Requester, listing, decision state and creation time |
-| `Message` | Direct message between two users tied to a specific listing |
-| `Report` | A report filed against a listing, reviewed by admins |
-| `Admin` | Administrator credentials with an optional profile link |
-| `Feedback` | Student rating and comment |
-| `SecurityState` | Expiring session, recovery and rate-limit records |
+| Account | Unique campus email, password hash and ban flag. One student profile per account. |
+| User | Name preferences and optional student identifier. Owns posts and participates in messages and claims. |
+| Admin | Separate credentials with an optional student link. |
+| Post | Owner, dates, type, location, description, optional color and image reference. Boolean claim status and timestamp. |
+| Claim | Requester and post. Partial unique indexes allow one pending request per requester and one approval per post. Decisions serialize on the post. |
+| Message | Sender and recipient profiles. Listing removal detaches the conversation. |
+| Report | References a post, reason, moderation state and participant emails. |
+| Feedback | Account email, star rating and comment. |
+| SecurityState | Expiring hashed session or recovery references and throttling counters. |
 
----
+Alembic 001 creates or adopts the baseline. Revision 002 adds classification, color, claims and indexes. Missing historical classification remains unspecified. Profile changes reuse existing fields. Migrations are forward-only. Back up data and uploads and test restoration before upgrading.
 
-## Deployment
+## Verification
 
-The Dockerfile and Render configuration are included for reference. This independent copy has no configured deployment.
+```bash
+source .venv/bin/activate
+python -m pytest -q --cov=routes --cov=services --cov=app --cov=config --cov=delivery --cov=migrate --cov=models --cov=security --cov=validation --cov=responses
+python tests/postgres.py /path/to/postgresql/bin
+node --test tests/browser.test.js
+(cd frontend && npm run check && npm run lint && npm test && npm run build && npm audit)
+python tests/browser.py
+python -m pip check
+pipx run --spec pip-audit==2.10.1 pip-audit -r requirements-dev.txt
+```
 
----
+Replace `/path/to/postgresql/bin` with an installed PostgreSQL bin directory with initdb and postgres, a non-root account and a short checkout path for Unix sockets. The runner uses a new private cluster under .venv with TCP disabled and asserts the selected engine. Chrome must be installed for Playwright. Browser tests use an isolated database, synthetic users and temporary uploads.
 
-## License
+Local release checks on December 15, 2026 passed 66 SQLite tests with one PostgreSQL-only skip, all 67 PostgreSQL tests including concurrent approval, three legacy JS checks, three Vitest component tests and two Playwright workflows. Selected backend statement coverage was 92% (965 of 1,046). See the [CI workflow](.github/workflows/verify.yml) and [GitHub Actions results](https://github.com/josephofei/LostAndFound/actions/workflows/verify.yml).
 
-MIT — see [LICENSE](LICENSE).
+## Operations and limits
+
+See [deployment and security](docs/operations.md) for Docker Compose, secret management, backups, migration and cleanup. The current build is intended for private review. The roadmap prioritizes verified email enrollment and audited administrator provisioning, then accessible cross-browser testing, backup restoration drills and pagination for long message threads.

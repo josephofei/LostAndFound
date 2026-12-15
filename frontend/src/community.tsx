@@ -1,4 +1,4 @@
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { Star, Send } from "lucide-react";
 import {
@@ -10,7 +10,6 @@ import {
 	useData,
 	api,
 	type Page,
-	type Profile,
 } from "./ui";
 type RequestRow = {
 	id: number;
@@ -90,70 +89,6 @@ export function Claims() {
 					<Pager {...data} />
 				</>
 			)}
-		</>
-	);
-}
-export function ProfileForm({
-	user,
-	reload,
-}: {
-	user: Profile;
-	reload: () => void;
-}) {
-	const a = useAction(),
-		go = useNavigate();
-	return (
-		<>
-			<h1>My profile</h1>
-			<form
-				className="panel"
-				onSubmit={(e) => {
-					e.preventDefault();
-					const data = Object.fromEntries(new FormData(e.currentTarget));
-					a.run(async () => {
-						await api("profile", "PATCH", data);
-						reload();
-					}, "Profile saved.");
-				}}
-			>
-				<h2>{user.name}</h2>
-				<small>{user.email}</small>
-				<label>
-					Nickname
-					<input
-						name="nickname"
-						defaultValue={user.nickname || ""}
-						maxLength={255}
-					/>
-				</label>
-				<label>
-					Pronouns
-					<input
-						name="pronouns"
-						defaultValue={user.pronouns || ""}
-						maxLength={100}
-					/>
-				</label>
-				{a.feedback}
-				<button type="submit" disabled={a.busy}>
-					Save profile
-				</button>
-				<button
-					type="button"
-					className="danger"
-					onClick={() =>
-						confirm(
-							"Permanently delete your account, listings and messages?",
-						) &&
-						a.run(async () => {
-							await api("profile", "DELETE");
-							go("/login");
-						})
-					}
-				>
-					Delete account
-				</button>
-			</form>
 		</>
 	);
 }

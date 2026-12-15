@@ -23,6 +23,7 @@ from delivery import deliver
 auth = Blueprint("auth", __name__)
 DUMMY = generate_password_hash(secrets.token_urlsafe())
 LIMITS = {
+    "change_password": 5,
     "login": 10,
     "admin_login": 8,
     "register": 6,
@@ -107,6 +108,13 @@ def protect(app):
 
     @app.before_request
     def authorize():
+        if not current_app.config["REGISTRATION_OPEN"] and request.endpoint in {
+            "pages.register",
+            "pages.admin_register_page",
+            "auth.register",
+            "auth.admin_register",
+        }:
+            abort(403, "Registration is closed on this server.")
         if request.endpoint is None:
             return
         if request.endpoint == "static":
@@ -117,6 +125,7 @@ def protect(app):
             return
         if request.endpoint in {
             "pages.frontend",
+            "pages.health",
             "pages.login",
             "pages.register",
             "pages.forgot_password",
@@ -203,6 +212,7 @@ def sign_in(account=None, admin=None):
 def csrf():
     return jsonify(
         csrf_token=generate_csrf(),
+        registration_open=current_app.config["REGISTRATION_OPEN"],
         short_name=current_app.config["COMMUNITY_SHORT_NAME"],
         community=current_app.config["COMMUNITY_NAME"],
         domain=current_app.config["CAMPUS_DOMAIN"],

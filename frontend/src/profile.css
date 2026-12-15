@@ -1,0 +1,133 @@
+.profile {
+	width: min(100%, 820px);
+	margin: auto;
+	display: grid;
+	gap: 18px;
+}
+.profile p {
+	margin: 6px 0 0;
+	font-size: 0.95rem;
+}
+.profile h2 {
+	font-size: 1.12rem;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.profile h2 svg {
+	color: var(--blue);
+}
+.identity {
+	background: var(--navy);
+	padding: 24px 28px;
+	border-radius: 15px;
+	gap: 18px;
+	flex-wrap: wrap;
+}
+.identity strong {
+	background: #d9e8ff;
+	color: var(--navy);
+	border-radius: 50%;
+	font-size: 1.4rem;
+	display: grid;
+	place-items: center;
+	width: 64px;
+	height: 64px;
+}
+.identity div {
+	flex: 1;
+}
+.identity p {
+	color: #deeaff;
+	margin: 2px 0 0;
+}
+.identity h2 {
+	color: white;
+	font-size: 1.35rem;
+}
+.identity .badge {
+	background: #31547e;
+	color: white;
+}
+.profileFields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px 26px;
+}
+.profile dl,
+.profile form,
+.profile details,
+.risk button {
+	margin: 18px 0 0;
+}
+.profile dt {
+	font-size: 0.85rem;
+	color: #52657d;
+}
+.profile dd {
+	margin: 3px 0 0;
+	overflow-wrap: anywhere;
+	font-weight: 550;
+}
+.profile form > button {
+	align-self: end;
+	padding: 9px 16px;
+}
+.profile input {
+	padding-block: 10px;
+}
+.profile button:disabled {
+	cursor: default;
+	opacity: 1;
+	color: #52657d;
+	background: #e8eef6;
+}
+.profile details {
+	padding-top: 14px;
+	border-top: 1px solid var(--line);
+}
+.profile details form > div:first-child {
+	max-width: 370px;
+}
+.profile .risk {
+	border-color: #f3c6cc;
+	margin-top: 6px;
+}
+.risk h2,
+.risk h2 svg,
+.profile .risk button {
+	color: #aa2137;
+}
+.profile .risk button {
+	background: white;
+	border-color: #ca4356;
+	padding: 7px 12px;
+	font-size: 0.87rem;
+	min-height: 40px;
+}
+@media (max-width: 600px) {
+	.profileFields {
+		grid-template-columns: 1fr;
+	}
+	.profile section,
+	.identity {
+		padding: 18px;
+	}
+	.identity strong {
+		width: 48px;
+		height: 48px;
+		font-size: 1rem;
+	}
+	.identity .badge {
+		margin-left: 66px;
+	}
+	.identity {
+		gap: 10px 18px;
+	}
+	.identity p {
+		font-size: 0.83rem;
+	}
+	.profile {
+		gap: 14px;
+	}
+}

@@ -1,0 +1,48 @@
+name: Verify LostAndFound
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.3"
+      - name: Install locked application and test dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -c constraints.txt -r requirements-dev.txt
+          .venv/bin/python -m pip check
+          npm --prefix frontend ci --legacy-peer-deps
+      - name: SQLite regression and statement coverage
+        run: |
+          .venv/bin/python -m pytest -q --cov=routes --cov=services --cov=app --cov=config --cov=delivery --cov=migrate --cov=models --cov=security --cov=validation --cov=responses
+          node --test tests/browser.test.js
+      - name: PostgreSQL integration and simultaneous claims
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16
+          .venv/bin/python tests/postgres.py /usr/lib/postgresql/16/bin
+      - name: Type checking, lint, components and production bundle
+        working-directory: frontend
+        run: |
+          npm run check
+          npm run lint
+          npm test
+          npm run build
+      - name: Chrome end-to-end tests
+        run: |
+          google-chrome --version
+          .venv/bin/python tests/browser.py
+      - name: Dependency audits
+        run: |
+          pipx run --spec pip-audit==2.10.1 pip-audit -r requirements-dev.txt
+          npm --prefix frontend audit --audit-level=high

@@ -1,6 +1,6 @@
 # Campus API
 
-Use same-origin session cookies. All paths below include the /api prefix. Send JSON objects unless noted. GET /api/csrf returns csrf_token, community and domain. Send the token as X-CSRFToken on **every** POST, PATCH and DELETE, including login. Keep cookies and fetch a fresh token after login, logout, reset or a session change. Never put credentials or codes in URLs.
+Use same-origin session cookies. All paths below include the /api prefix. Send JSON objects unless noted. GET /api/csrf returns csrf_token, community, short_name, registration_open and domain. Send the token as X-CSRFToken on **every** POST, PATCH and DELETE, including login. Keep cookies and fetch a fresh token after login, logout, reset or a session change. Never put credentials or codes in URLs.
 
 Responses are JSON. Successful requests return HTTP 200 with {"success":true} plus the fields below, except claim creation (201). A typical error is {"success":false,"status":401,"error":"Invalid credentials.","message":"Invalid credentials."}. Handle 400 for invalid input or expired CSRF, 401 for missing or revoked sessions or bad credentials, 403 for insufficient permissions, 404 for missing resources, 405 for unsupported methods, 409 for state conflicts, 413 for oversized uploads, 429 for throttling and 500 for server errors. Never retry writes blindly.
 
@@ -18,6 +18,8 @@ Responses are JSON. Successful requests return HTTP 200 with {"success":true} pl
 | POST /api/reset-password | email, password | Consumes grant, revokes sessions, returns message |
 | POST /api/logout | None | Clears session |
 
+Production closes student and administrator registration (403), including the legacy forms. GET /healthz is a public readiness probe outside /api and returns ready with HTTP 200 at schema revision 002 or 503 when behind.
+
 Use a campus email, a name up to 120 characters and a new password of 12–256 characters. Administrator usernames allow letters, digits, underscores, periods and hyphens (3–64 characters). Registration does not establish a session.
 
 ## Student endpoints
@@ -26,8 +28,9 @@ Paged collections accept page (1–100000) and per_page (1–50, default 20) and
 
 | Method and path | Input | Result |
 |---|---|---|
-| GET /api/profile | None | id, name, email, nickname, pronouns |
+| GET /api/profile | None | id, name, email, nickname, pronouns, account_type and nullable member_since (YYYY-MM-DD) |
 | PATCH /api/profile | nickname and/or pronouns, empty string to clear | nickname, pronouns |
+| POST /api/profile/password | current_password, new_password, confirmation | Success, sign in again on every device |
 | DELETE /api/profile | None | Removes own account and related data, clears session |
 | GET /api/listings | Filters below | Paged listings |
 | GET /api/listings/{id} | None | listing |
@@ -45,6 +48,8 @@ Paged collections accept page (1–100000) and per_page (1–50, default 20) and
 | POST /api/messages/{post_id} | receiver_id, text up to 2000 characters | Success |
 | POST /api/report | post_id, reason | Confirmation message |
 | POST /api/feedback | rating 1–5, optional comment up to 2000 characters | Success |
+
+Password changes require a student session and CSRF. Supply a different new password of 12–256 characters and matching confirmation. Invalid input returns 400, incorrect current password returns 403 and the sixth attempt in a ten-minute account window returns 429. Successful changes invalidate sessions and recovery grants.
 
 A non-owner can start a conversation with the owner. Replies require an existing thread. Use post_id 0 for retained conversations after removal. Report another student's post for False Claim, Inappropriate Content or Personal Information.
 

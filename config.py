@@ -45,6 +45,10 @@ def settings(environment, instance, testing_url, upload_folder):
             raise RuntimeError("Set DATABASE_URL explicitly")
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql://", 1)
+        if url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
+        if make_url(url).drivername != "postgresql+psycopg2":
+            raise RuntimeError("Production requires PostgreSQL")
     else:
         private = path.parent / ".env"
         if private.is_symlink():
@@ -69,13 +73,15 @@ def settings(environment, instance, testing_url, upload_folder):
         raise RuntimeError("Email requires SMTP configuration")
     return dict(
         TESTING=test,
+        REGISTRATION_OPEN=not production,
         DEBUG=False,
         SECRET_KEY=key,
         ADMIN_SETUP_KEY=admin,
         COMMUNITY_NAME=env.get(
             "COMMUNITY_NAME", "Southern Connecticut State University"
         ),
-        COMMUNITY_SHORT_NAME=env.get("COMMUNITY_SHORT_NAME") or ("SCSU" if not env.get("COMMUNITY_NAME") else "Community"),
+        COMMUNITY_SHORT_NAME=env.get("COMMUNITY_SHORT_NAME")
+        or ("SCSU" if not env.get("COMMUNITY_NAME") else "Community"),
         CAMPUS_DOMAIN=env.get("CAMPUS_DOMAIN", "southernct.edu").lower(),
         SESSION_COOKIE_SECURE=production,
         SESSION_COOKIE_HTTPONLY=True,

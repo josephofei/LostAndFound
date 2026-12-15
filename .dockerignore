@@ -85,3 +85,8 @@ gitleaks-report*.json
 
 frontend/node_modules/
 frontend/test-results/
+
+frontend/dist/
+docs/
+.github/
+tests/

@@ -37,7 +37,8 @@ import {
 } from "./ui";
 import { Auth, publicPages } from "./auth";
 import { Browse, Detail, Editor } from "./listings";
-import { ProfileForm, Messages, Claims, Help } from "./community";
+import { ProfileForm } from "./profile";
+import { Messages, Claims, Help } from "./community";
 import { Admin } from "./admin";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
@@ -176,7 +177,7 @@ function Shell({ community, short }: { community: string; short: string }) {
 					) : page === "messages" ? (
 						<Messages />
 					) : page === "profile" ? (
-						<ProfileForm user={data} reload={reload} />
+						<ProfileForm community={community} user={data} reload={reload} />
 					) : page === "help" ? (
 						<Help />
 					) : (

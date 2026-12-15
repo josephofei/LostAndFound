@@ -5,8 +5,10 @@ export type Profile = {
 	id: number;
 	name: string;
 	email: string;
-	nickname: string;
-	pronouns: string;
+	nickname: string | null;
+	member_since: string | null;
+	account_type: string;
+	pronouns: string | null;
 };
 export type Stats = {
 	username: string;
@@ -38,6 +40,7 @@ export type Page<T> = {
 export type Config = {
 	csrf_token: string;
 	domain: string;
+	registration_open: boolean;
 	short_name: string;
 	community: string;
 };
@@ -67,7 +70,7 @@ export async function api<T = unknown>(
 				? "#/admin-login"
 				: "#/login";
 		throw Error(
-			res.status === 409
+			res.status === 409 && path !== "profile"
 				? "This request conflicts with an existing decision or pending request. Refresh and try again."
 				: json.error || "Please try again.",
 		);

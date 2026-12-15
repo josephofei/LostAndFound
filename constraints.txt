@@ -1,0 +1,13 @@
+blinker==1.9.0
+click==8.5.1
+coverage==7.18.0
+iniconfig==2.3.1
+itsdangerous==2.2.0
+Jinja2==3.1.6
+Mako==1.4.3
+MarkupSafe==3.0.4
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+typing_extensions==4.16.0
+WTForms==3.3.2
