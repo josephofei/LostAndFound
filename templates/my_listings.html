@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Listings — Lost &amp; Found</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="static/app.css">
+    <link rel="stylesheet" href="static/my_listings.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" rel="stylesheet">
+</head>
+
+<body class="app-layout">
+
+<aside class="sidepanel" id="sidePanel">
+        <div class="sidepanel-top">
+            <div class="profile-header">
+                <a href="/profile">
+                    <div class="avatar">{{ user_initials }}</div>
+                </a>
+                <div class="user-info">
+                    <h3> Welcome, {{ user_name.split(' ')[0] }}!</h3>
+                </div>
+            </div>
+            
+            <nav class="sidepanel-nav">
+                <a href="/dashboard"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+                <a href="/createlisting"><span class="material-symbols-outlined">add</span>New Listing</a>
+                <a href="/my_listings" class="active"><span class="material-symbols-outlined">list</span>My Listings</a>
+                <a href="/messages"><span class="material-symbols-outlined">chat</span>Messages</a>
+                <a href="/feedback"><span class="material-symbols-outlined">star</span>Feedback</a>
+            <a href="/profile"><span class="material-symbols-outlined">person</span>Profile</a>
+                
+            </nav>
+        </div>
+
+        <div class="sidepanel-footer">
+            <hr> <a href="/"><span class="material-symbols-outlined">logout</span>Logout</a>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="main-content">
+        
+        <!-- NAVBAR WITH TITLE AND STATS -->
+        <div class="navbar">
+            <h1 class="ml-title">My Listings</h1>
+
+            <div class="ml-stats-inline">
+                <div class="ml-stat">
+                    <span class="ml-stat-num" id="total-count">{{ listings|length }}</span>
+                    <span class="ml-stat-label">Total</span>
+                </div>
+                <div class="ml-stat-divider"></div>
+                <div class="ml-stat">
+                    <span class="ml-stat-num" id="active-count">{{ listings | selectattr('is_claimed', 'equalto', false) | list | length }}</span>
+                    <span class="ml-stat-label">Active</span>
+                </div>
+                <div class="ml-stat-divider"></div>
+                <div class="ml-stat">
+                    <span class="ml-stat-num" id="claimed-count">{{ listings | selectattr('is_claimed') | list | length }}</span>
+                    <span class="ml-stat-label">Claimed</span>
+                </div>
+            </div>
+
+            <a href="/createlisting" class="ml-new-btn">&#43; New Listing</a>
+        </div>
+
+        <!-- LISTING GRID AREA -->
+        <main class="ml-split">
+            <!-- ACTIVE COLUMN -->
+            <section class="ml-col">
+                <h2 class="ml-col-heading">
+                    <span class="ml-col-dot active-dot"></span> Active
+                </h2>
+                <div class="ml-grid">
+                    {% set active = listings | selectattr('is_claimed', 'equalto', false) | list %}
+                    {% if active %}
+                        {% for listing in active %}
+                        <div class="ml-card" id="listing-{{ listing.id }}">
+                            <div class="ml-card-img" onclick="location.href='/listing-info?id={{ listing.id }}'">
+                                {% if listing.image_url %}
+                                    <img src="{{ url_for('static', filename=listing.image_url) }}" alt="{{ listing.item_name }}">
+                                {% else %}
+                                    <div class="ml-no-image">
+                                        <span class="ml-no-image-icon">📷</span>
+                                        <span class="ml-no-image-label">No photo</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="ml-card-body">
+                                <p class="ml-card-name">{{ listing.item_name }}</p>
+                                <p class="ml-card-loc"><span class="material-symbols-outlined">location_on</span> {{ listing.location }}</p>
+                            </div>
+                            <div class="ml-card-actions">
+                                <button type="button" class="ml-btn ml-btn-edit"
+                                    onclick="window.location.href='/edit_listing?edit={{ listing.id }}'">
+                                    Edit
+                                    <span class="material-symbols-outlined">edit</span>
+                                </button>
+                                <button type="button" class="ml-btn ml-btn-delete"
+                                    onclick="deleteListing({{ listing.id }})">
+                                    Delete<span class="material-symbols-outlined">delete</span>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="ml-empty">No active listings yet.</p>
+                    {% endif %}
+                </div>
+            </section>
+
+            <div class="ml-divider"></div>
+
+            <!-- CLAIMED COLUMN -->
+            <section class="ml-col">
+                <h2 class="ml-col-heading">
+                    <span class="ml-col-dot claimed-dot"></span> Claimed
+                </h2>
+                <div class="ml-grid">
+                    {% set claimed = listings | selectattr('is_claimed') | list %}
+                    {% if claimed %}
+                        {% for listing in claimed %}
+                        <div class="ml-card ml-card-claimed">
+                            <div class="ml-card-img" onclick="location.href='/listing-info?id={{ listing.id }}'">
+                                {% if listing.image_url %}
+                                    <img src="{{ url_for('static', filename=listing.image_url) }}" alt="{{ listing.item_name }}">
+                                {% else %}
+                                    <div class="ml-no-image">
+                                        <span class="ml-no-image-icon">📷</span>
+                                        <span class="ml-no-image-label">No photo</span>
+                                    </div>
+                                {% endif %}
+                                <span class="ml-claimed-badge">CLAIMED</span>
+                            </div>
+                            <div class="ml-card-body">
+                                <p class="ml-card-name">{{ listing.item_name }}</p>
+                                <p class="ml-card-loc">&#128205; {{ listing.location }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="ml-empty">Nothing claimed yet.</p>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <button type="button" onclick="scrollToTop()" id="scrollTopBtn" title="Go to top">
+        ↑ Back to Top
+    </button>
+
+    <script src="{{ url_for('static', filename='my_listings.js') }}"></script>
+</body>
+</html>

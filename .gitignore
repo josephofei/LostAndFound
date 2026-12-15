@@ -1,0 +1,45 @@
+# Private configuration
+.env
+.env.*
+!.env.example
+.flaskenv
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials.json
+
+# Local runtimes and generated files
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db
+
+# Application state and backups
+instance/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.dump
+*.bak
+*.backup
+backups/
+static/images/
+uploads/
+*.log
+logs/
+security-reports/
+gitleaks-report*.json
+.phase2b/

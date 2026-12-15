@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Lost & Found</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="static/app.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" rel="stylesheet">
+    <style>
+        /* Make avatar look clickable */
+        .avatar { cursor: pointer; }
+    </style>
+</head>
+
+<body class="app-layout">
+
+<!-- SIDEBAR -->
+<aside class="sidepanel" id="sidePanel">
+    <div class="sidepanel-top">
+        <div class="profile-header">
+            <!-- CLICKABLE AVATAR -->
+            <a href="/profile">
+                <div class="avatar">{{ user_initials }}</div>
+            </a>
+            <div class="user-info">
+                <h3> Welcome, {{ user_name.split(' ')[0] }}!</h3>
+            </div>
+        </div>
+        
+        <nav class="sidepanel-nav">
+            <a href="/dashboard" class="active"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+            <a href="/createlisting"><span class="material-symbols-outlined">add</span>New Listing</a>
+            <a href="/my_listings"><span class="material-symbols-outlined">list</span>My Listings</a>
+            <a href="/messages"><span class="material-symbols-outlined">chat</span>Messages</a>
+            <a href="/feedback"><span class="material-symbols-outlined">star</span>Feedback</a>
+            <a href="/profile"><span class="material-symbols-outlined">person</span>Profile</a>
+        </nav>
+    </div>
+
+    <div class="sidepanel-footer">
+        <hr> <a href="/"><span class="material-symbols-outlined">logout</span>Logout</a>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-content">
+
+    <div class="navbar">
+        <h2>Lost &amp; Found</h2>
+        
+        <div class="search-bar">
+            <span class="material-symbols-outlined">search</span>
+            <input type="text" id="search-input" placeholder="Find your item..." class="searchbar-input">
+        </div>
+
+        <div class="filter-menu" id="filter-menu">
+            <a href="#" class="active">All Items</a>
+            <a href="#">Accessories</a>
+            <a href="#">Apparel</a>
+            <a href="#">Books</a>
+            <a href="#">Electronics</a>
+            <a href="#">Other</a>
+            <a href="#">Claimed</a>
+        </div>
+
+    </div>
+
+    <!-- GRID -->
+    <div class="grid-container" id="listings-grid" data-latest-id="{{ (posts | map(attribute='id') | max) if posts else 0 }}">
+
+        {% if posts %}
+            {% for post in posts %}
+            <div class="card"
+                data-id="{{ post.id }}"
+                data-category="{{ post.category|lower }}"
+                data-status="{{ 'claimed' if post.is_claimed else 'active' }}"
+                onclick="location.href='/listing-info?id={{ post.id }}'">
+
+                <div class="card-img-wrapper">
+                    <div class="card-img">
+                        {% if post.image_url %}
+                            <img src="{{ url_for('static', filename=post.image_url) }}" alt="{{ post.item_name }}">
+                        {% else %}
+                            <div class="card-no-image">
+                                <span class="card-no-image-icon">📷</span>
+                                <span class="card-no-image-label">No photo</span>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {% if post.is_claimed %}
+                        <div class="claimed-overlay">CLAIMED</div>
+                    {% endif %}
+
+                    {% if post.category %}
+                        <span class="card-badge">{{ post.category }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="card-body">
+                    <strong>{{ post.item_name }}</strong>
+                    <p class="card-location"><span class="material-symbols-outlined">location_on</span> {{ post.location }}</p>
+                </div>
+
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state" id="empty-state">
+                <span class="empty-state-icon empty-state-emoji">🦉</span>
+                <h2 class="empty-state-title">Nothing lost here... yet!</h2>
+                <p class="empty-state-desc">Be the first to post a found item and help someone on campus reunite with their stuff.</p>
+                <a href="/createlisting" class="empty-state-btn">
+                    <span class="material-symbols-outlined">add_circle</span>
+                    Post the First Listing
+                </a>
+            </div>
+        {% endif %}
+
+        <p id="no-results" class="no-results">No items match your search.</p>
+        <p id="no-claimed" class="no-results">Nothing has been claimed yet.</p>
+
+    </div>
+
+</div>
+
+<button type="button" onclick="scrollToTop()" id="scrollTopBtn" title="Go to top">
+    ↑ Back to Top
+</button>
+
+<script src="static/dashboard.js"></script>
+
+</body>
+</html>

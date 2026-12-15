@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — Lost &amp; Found</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined" rel="stylesheet">
+    <link rel="stylesheet" href="static/auth.css">
+</head>
+<body class="auth-split">
+
+<!-- LEFT: Hero panel -->
+<div class="hero-panel">
+    <p class="hero-eyebrow">Southern Connecticut State University</p>
+
+    <h1 class="hero-heading">
+        Join your campus<br>
+        community today!
+    </h1>
+
+    <p class="hero-sub">
+        Help fellow Owls recover what they've lost.
+        It only takes a minute to get started.
+    </p>
+
+    <ul class="hero-features">
+        <li>
+            <span class="material-symbols-outlined">school</span>
+            <div class="feat-text">
+                <strong>SCSU students only</strong>
+                <span>Your @southernct.edu email is your key</span>
+            </div>
+        </li>
+        <li>
+            <span class="material-symbols-outlined">lock</span>
+            <div class="feat-text">
+                <strong>Safe &amp; private</strong>
+                <span>Your info is never shared publicly</span>
+            </div>
+        </li>
+        <li>
+            <span class="material-symbols-outlined">eyeglasses_2</span>
+            <div class="feat-text">
+                <strong>Lost something?</strong>
+                <span>Post it and let the campus help you</span>
+            </div>
+        </li>
+    </ul>
+
+    <div class="hero-footer">
+        <span>Lost &amp; Found &bull; SCSU 2026</span>
+    </div>
+</div>
+
+<!-- RIGHT: Auth panel -->
+<div class="auth-panel">
+    <div class="auth-inner">
+        <div class="auth-brand">
+            <span>Lost &amp; Found</span>
+        </div>
+
+        <h2 class="auth-heading">Create an account</h2>
+        <p class="auth-sub">Use your SCSU email to register</p>
+
+        <p id="register-error" class="auth-error"></p>
+
+        <form onsubmit="handleRegisterSubmit(event)">
+            <div class="auth-input-row">
+                <div class="auth-input-group">
+                    <label for="register-first-name">First Name</label>
+                    <input type="text" id="register-first-name" placeholder="John" required>
+                </div>
+                <div class="auth-input-group">
+                    <label for="register-last-name">Last Name</label>
+                    <input type="text" id="register-last-name" placeholder="Doe" required>
+                </div>
+            </div>
+
+            <div class="auth-input-group">
+                <label for="register-email">SCSU Email</label>
+                <input type="email" id="register-email" placeholder="johndoe@southernct.edu" required>
+            </div>
+
+            <div class="auth-input-group">
+                <label for="register-password">Password</label>
+                <input type="password" id="register-password" placeholder="••••••••" required>
+            </div>
+
+            <div class="auth-input-group">
+                <label for="register-confirm">Confirm Password</label>
+                <input type="password" id="register-confirm" placeholder="••••••••" required>
+            </div>
+
+            <button class="auth-signin-button" type="submit">Create Account</button>
+        </form>
+
+        <p class="auth-links">
+            <a href="/">Already have an account? Sign in</a>
+        </p>
+    </div>
+</div>
+
+<script src="static/validation.js"></script>
+<script src="static/register.js"></script>
+</body>
+</html>
