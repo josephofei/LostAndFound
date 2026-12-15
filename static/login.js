@@ -18,7 +18,7 @@ async function handleLoginSubmit(event) {
 
     try {
         // Send email AND password to Python to check
-        const response = await fetch('/api/login', {
+        const response = await apiFetch('/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: email, password: password })

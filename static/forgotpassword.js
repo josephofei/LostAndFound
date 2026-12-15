@@ -11,7 +11,7 @@ function handleForgotSubmit(event) {
     btn.disabled = true;
     btn.textContent = "Sending…";
 
-    fetch("/api/forgot-password", {
+    apiFetch("/api/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email })
@@ -49,7 +49,7 @@ function handleForgotVerify(event) {
     btn.disabled = true;
     btn.textContent = "Verifying…";
 
-    fetch("/api/verify-reset-code", {
+    apiFetch("/api/verify-reset-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: resetEmail, code: code })
@@ -87,7 +87,7 @@ function handleResetPassword(event) {
         return;
     }
 
-    fetch("/api/reset-password", {
+    apiFetch("/api/reset-password", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"

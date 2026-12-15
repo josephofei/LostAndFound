@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     post_name:  postName,
                     owner_name: ownerName
                 });
-                window.location.href = `/messages?${params.toString()}`;
+                window.location.href = `/messages#${params.toString()}`;
             } else {
                 window.location.href = '/messages';
             }
@@ -71,7 +71,7 @@ if (claimToggle) {
             ? `/api/listings/claim/${postId}`
             : `/api/listings/unclaim/${postId}`;
 
-        fetch(endpoint, {
+        apiFetch(endpoint, {
             method: "POST"
         })
         .then(res => res.json())
@@ -131,7 +131,7 @@ if (claimToggle) {
             e.preventDefault();
             const reason = new FormData(reportForm).get('report-reason');
 
-            fetch('/api/report', {
+            apiFetch('/api/report', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ post_id: postId, reason: reason })

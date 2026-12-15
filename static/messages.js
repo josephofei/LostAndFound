@@ -11,10 +11,11 @@ function closeSidebar() {
 // Active conversation state
 let activePostId = null;
 let activeOtherUserId = null;
-let pollInterval = null;
+let requestId = 0;
+let inboxRequest = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
-    const params      = new URLSearchParams(window.location.search);
+    const params      = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
     const urlPostId   = params.get('post_id')   ? parseInt(params.get('post_id'))   : null;
     const urlUserId   = params.get('user_id')   ? parseInt(params.get('user_id'))   : null;
     const urlPostName = params.get('post_name')  || '';
@@ -29,9 +30,11 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function loadConversations() {
-    const res = await fetch('/api/conversations');
+    const version = ++inboxRequest;
+    const res = await apiFetch('/api/conversations');
     const convos = await res.json();
 
+    if (version !== inboxRequest || !Array.isArray(convos)) return;
     const list  = document.getElementById('inbox-list');
     const empty = document.getElementById('inbox-empty');
 
@@ -98,18 +101,18 @@ function openChat(postId, otherUserId, otherUserName, postName) {
     if (input) { input.disabled = false; input.focus(); }
     if (btn)   { btn.disabled   = false; }
 
+    document.getElementById('chat-box').replaceChildren();
+    input.value = '';
     fetchMessages();
-
-    if (pollInterval) clearInterval(pollInterval);
-    pollInterval = setInterval(fetchMessages, 3000);
 }
 
 async function fetchMessages() {
     if (activePostId === null || activePostId === undefined) return;
-    const res = await fetch(`/api/messages/${activePostId}?other_user_id=${activeOtherUserId}`);
+    const version = ++requestId;
+    const res = await apiFetch(`/api/messages/${activePostId}?other_user_id=${activeOtherUserId}`);
     const msgs = await res.json();
 
-    if (!Array.isArray(msgs)) return;
+    if (version !== requestId || !Array.isArray(msgs)) return;
 
     const box = document.getElementById('chat-box');
     if (!box) return;
@@ -139,11 +142,11 @@ async function handleSend(event) {
 
     const input = document.getElementById('user-input');
     const text  = input ? input.value.trim() : '';
-    if (!text || !activePostId) return false;
+    if (!text || activePostId === null) return false;
+    const target = activeOtherUserId;
+    const listing = activePostId;
 
-    input.value = '';
-
-    const res = await fetch(`/api/messages/${activePostId}`, {
+    const res = await apiFetch(`/api/messages/${activePostId}`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ text, receiver_id: activeOtherUserId })
@@ -151,9 +154,10 @@ async function handleSend(event) {
 
     const data = await res.json();
     if (data.success) {
+        if (target === activeOtherUserId && listing === activePostId && input.value.trim() === text) input.value = '';
         fetchMessages();
         loadConversations();
-    }
+    } else alert(data.message);
 
     return false;
 }
@@ -166,3 +170,15 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
 }
+
+
+async function refresh() {
+    try {
+        if (!document.hidden) await Promise.all([loadConversations(), fetchMessages()]);
+    } catch {
+        console.warn('Inbox refresh unavailable');
+    } finally {
+        setTimeout(refresh, 3000);
+    }
+}
+setTimeout(refresh, 3000);

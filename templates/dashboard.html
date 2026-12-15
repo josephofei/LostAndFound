@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="/static/request.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard — Lost & Found</title>
@@ -40,7 +42,10 @@
     </div>
 
     <div class="sidepanel-footer">
-        <hr> <a href="/"><span class="material-symbols-outlined">logout</span>Logout</a>
+        <hr> <form method="post" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Logout</button>
+        </form>
     </div>
 </aside>
 
@@ -81,7 +86,7 @@
                 <div class="card-img-wrapper">
                     <div class="card-img">
                         {% if post.image_url %}
-                            <img src="{{ url_for('static', filename=post.image_url) }}" alt="{{ post.item_name }}">
+                            <img src="/{{ post.image_url }}" alt="{{ post.item_name }}">
                         {% else %}
                             <div class="card-no-image">
                                 <span class="card-no-image-icon">📷</span>

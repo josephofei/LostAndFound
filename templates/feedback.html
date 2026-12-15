@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="/static/request.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -68,7 +70,7 @@ document.getElementById('feedback-submit-btn').addEventListener('click', functio
     this.disabled = true;
     this.textContent = 'Submitting…';
 
-    fetch('/api/feedback', {
+    apiFetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rating: rating.value, comment: comment })

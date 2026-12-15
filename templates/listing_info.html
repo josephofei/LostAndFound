@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="/static/request.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Listing Details — Lost & Found</title>
@@ -35,7 +37,10 @@
             </nav>
         </div>
         <div class="sidepanel-footer">
-            <hr> <a href="/"><span class="material-symbols-outlined">logout</span>Logout</a>
+            <hr> <form method="post" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Logout</button>
+        </form>
         </div>
     </aside>
 
@@ -64,7 +69,7 @@
             <div class="listing-image-wrapper">
                 <div class="listing-image">
                     {% if post and post.image_url %}
-                        <img src="{{ url_for('static', filename=post.image_url) }}" alt="{{ post.item_name }}">
+                        <img src="/{{ post.image_url }}" alt="{{ post.item_name }}">
                     {% else %}
                         <div class="listing-no-image">
                             <span class="listing-no-image-icon">📷</span>
@@ -124,7 +129,7 @@
                         {% if post %}
                         <div class="listing-actions-row">
                             <div class="action-buttons">
-                                {% if session.get('user_id') == post.user_id %}
+                                {% if g.user.id == post.user_id %}
                                     <!-- Owner Toggle moved here -->
                                     <div class="owner-status-lane">
                                         <div class="toggle-wrapper">

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="/static/request.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Listing — Lost &amp; Found</title>
@@ -34,7 +36,10 @@
         </nav>
     </div>
     <div class="sidepanel-footer">
-        <hr> <a href="/"><span class="material-symbols-outlined">logout</span>Logout</a>
+        <hr> <form method="post" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Logout</button>
+        </form>
     </div>
 </aside>
 
@@ -81,8 +86,8 @@
                     <option value="Jennings Hall" {% if post.location == 'Jennings Hall' %}selected{% endif %}>Jennings Hall</option>
                     <option value="Morrill Hall" {% if post.location == 'Morrill Hall' %}selected{% endif %}>Morrill Hall</option>
                     <option value="Student Center" {% if post.location == 'Student Center' %}selected{% endif %}>Student Center</option>
-                    <option value="A Resident Hall" {% if post.location == 'A Resident Hall' %}selected{% endif %}>A Resident Hall</option>
-                    <option value="Outside/Grounds" {% if post.location == 'Outside/Grounds' %}selected{% endif %}>Outside/Grounds</option>
+                    <option value="Farnham Hall" {% if post.location == 'Farnham Hall' %}selected{% endif %}>Farnham Hall</option>
+                    <option value="Outside / Grounds" {% if post.location == 'Outside / Grounds' %}selected{% endif %}>Outside / Grounds</option>
                     <option value="Other" {% if post.location == 'Other' %}selected{% endif %}>Other</option>
                 </select>
             </div>
@@ -118,12 +123,12 @@
 
             <div class="form-group">
                 <label>Update Image</label>
-                <input type="file" id="listing-image" accept="image/*" title="Select image file">
+                <input type="file" id="listing-image" accept="image/jpeg,image/png" title="Select image file">
             </div>
 
             <div class="form-group">
                 <label>Current Image:</label>
-                <img id="image-preview" src="{{ post.image_url }}" alt="Current listing image" class="edit-image-preview">
+                <img id="image-preview" src="{{ '/' + post.image_url if post.image_url else '' }}" alt="Current listing image" class="edit-image-preview">
             </div>
         </div>
 
@@ -179,6 +184,7 @@ document.getElementById('edit-listing-form').addEventListener('submit', function
     e.preventDefault();
     const postId = "{{ post.id }}";
     const formData = new FormData();
+    formData.append('date_found', document.getElementById('listing-date').value);
     formData.append('item_name', document.getElementById('listing-title').value);
     formData.append('description', document.getElementById('listing-description').value);
     formData.append('category', document.getElementById('listing-category').value);
@@ -187,7 +193,7 @@ document.getElementById('edit-listing-form').addEventListener('submit', function
     if (imageInput.files.length > 0) {
         formData.append('image', imageInput.files[0]);
     }
-    fetch(`/listings/update/${postId}`, {
+    apiFetch(`/listings/update/${postId}`, {
         method: 'POST',
         body: formData
     }).then(response => response.json())

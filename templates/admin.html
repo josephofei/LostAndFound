@@ -2,6 +2,8 @@
 <html>
 
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="/static/request.js"></script>
     <title>Admin Dashboard</title>
     <link rel="stylesheet" href="/static/admin.css">
 </head>
@@ -13,7 +15,10 @@
 
         <div>
             <a href="/admin">Dashboard</a>
-            <a href="/admin-logout">Logout</a>
+            <form action="/admin-logout" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Logout</button>
+            </form>
         </div>
     </div>
 
@@ -150,9 +155,9 @@
                     <td>
                         {% if report.post %}
                             <strong>{{ report.post.item_name }}</strong><br>
-                            <small>{{ report.post.description[:80] }}{% if report.post.description|length > 80 %}…{% endif %}</small><br>
+                            <small>{{ (report.post.description or '')[:80] }}{% if report.post.description|length > 80 %}…{% endif %}</small><br>
                             {% if report.post.image_url %}
-                                <img src="{{ report.post.image_url }}" alt="listing image" class="report-thumb">
+                                <img src="/{{ report.post.image_url }}" alt="listing image" class="report-thumb">
                             {% endif %}
                         {% else %}
                             (deleted)
@@ -194,7 +199,7 @@
                 <tr>
                     <td>{{ fb.id }}</td>
                     <td>{{ fb.user_email or 'Anonymous' }}</td>
-                    <td>{{ '★' * fb.rating }}{{ '☆' * (5 - fb.rating) }}</td>
+                    <td>{% if fb.rating in range(1, 6) %}{{ '★' * fb.rating }}{{ '☆' * (5 - fb.rating) }}{% else %}—{% endif %}</td>
                     <td>{{ fb.comment or '—' }}</td>
                     <td>{{ fb.created_at.strftime('%Y-%m-%d') if fb.created_at else '—' }}</td>
                 </tr>

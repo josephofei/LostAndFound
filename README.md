@@ -18,7 +18,7 @@ LostAndFound began as a collaborative CSC 330 software engineering project at So
 - **Report system** — Flag inappropriate or false listings for admin review
 - **Admin panel** — Admins can review reports, ban users, and manage listings
 - **Password reset** — Email-based forgot-password flow via Gmail SMTP
-- **Automatic cleanup** — Claimed listings are automatically removed after 30 days
+- **Cleanup** — A scheduled CLI command retires listings after 30 days claimed
 
 ---
 
@@ -38,43 +38,44 @@ LostAndFound began as a collaborative CSC 330 software engineering project at So
 
 ## Local Setup
 
-### 1. Open the project
-
-Open a terminal in the directory containing `app.py` and `requirements.txt`.
-
-### 2. Create a virtual environment
+Use Python 3.11 and SQLite 3.35 or newer. Run from the repository root.
 
 ```bash
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
-### 3. Install dependencies
+For a first run, copy `.env.example` to a private `.env` only if one does not already exist.
+Use a password manager to generate separate random values of at least 32 characters
+for SECRET_KEY and, if local admin registration is wanted, ADMIN_SETUP_KEY.
+Never share keys or use real student data.
 
 ```bash
-pip install -r requirements.txt
+python dev.py
 ```
 
-### 4. Configure environment variables
+Open [127.0.0.1:5055](http://127.0.0.1:5055/). The launcher initializes
+`instance/development.sqlite3` separately from the old inspection database,
+blocks outbound connections and suppresses mail. Create synthetic accounts in
+this database. Use 12–256 characters for new passwords. Tests use temporary
+SQLite databases and capture email in memory. Optional browser logic checks
+run with `node --test tests/browser.test.js`.
 
-Copy `.env.example` to `.env` and set `SECRET_KEY` to a unique random value. Generate one locally with `python -c "import secrets; print(secrets.token_hex(32))"`. Keep it private.
+### Database and operations
 
-Leave DATABASE_URL unset for SQLite. Email delivery requires MAIL_USERNAME and MAIL_PASSWORD. Administrator registration stays disabled until ADMIN_SETUP_KEY is set.
+Use `python migrate.py` once against a backed-up database before starting
+production workers. It creates missing tables and adds known nullable fields.
+Unexpected legacy schemas require manual review. No live schema changes run
+on WSGI import. Production requires HTTPS and a configured DATABASE_URL.
+Enable SMTP only with ENABLE_MAIL=1 and separate mail credentials.
+Uploads go to private `instance/uploads/`. Existing static files are not migrated.
 
-
-### 5. Initialize the database
-
-```bash
-python init.py
-```
-
-### 6. Run the app
-
-```bash
-flask run
-```
-
-Open [http://localhost:5000](http://localhost:5000) in your browser.
+Schedule `flask --app app cleanup` once daily with the intended DATABASE_URL.
+This retires claims timestamped at least 30 days ago, retains participant
+messages and purges expired security records. Untimestamped legacy claims
+remain until reviewed. The command is not scheduled by this repository.
 
 ---
 
@@ -114,7 +115,9 @@ LostAndFound/
 | `Post` | A found-item listing with category, location, image, and claim status |
 | `Message` | Direct message between two users tied to a specific listing |
 | `Report` | A report filed against a listing, reviewed by admins |
-| `Admin` | Admin account (independent of student accounts) |
+| `Admin` | Administrator credentials with an optional profile link |
+| `Feedback` | Student rating and comment |
+| `SecurityState` | Expiring session, recovery and rate-limit records |
 
 ---
 

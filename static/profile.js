@@ -10,7 +10,7 @@ document.getElementById('save-profile-btn').addEventListener('click', async () =
     const nickname = document.getElementById('nickname-input').value.trim();
     const pronouns = document.getElementById('pronouns-input').value.trim();
 
-    const res = await fetch('/api/profile/update', {
+    const res = await apiFetch('/api/profile/update', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nickname, pronouns })
@@ -26,7 +26,7 @@ document.getElementById('save-profile-btn').addEventListener('click', async () =
 // Delete account — removes from database
 document.getElementById('delete-account-btn').addEventListener('click', async () => {
     if (!confirm('Are you sure you want to delete your account? This cannot be undone.')) return;
-    const res = await fetch('/api/profile/delete-account', { method: 'POST' });
+    const res = await apiFetch('/api/profile/delete-account', { method: 'POST' });
     const data = await res.json();
     if (data.success) {
         window.location.href = '/';

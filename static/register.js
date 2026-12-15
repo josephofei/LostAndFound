@@ -31,7 +31,7 @@ async function handleRegisterSubmit(event) {
     errorDiv.style.color = '#003DA5';
 
     try {
-        const response = await fetch('/api/register', {
+        const response = await apiFetch('/api/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, email, password })
@@ -40,7 +40,7 @@ async function handleRegisterSubmit(event) {
         const result = await response.json();
 
         if (result.success) {
-            alert('Account created successfully!');
+            alert(result.message);
             window.location.href = '/';
         } else {
             errorDiv.style.color = '';

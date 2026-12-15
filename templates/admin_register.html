@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="/static/request.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Admin — Lost & Found</title>
@@ -16,9 +18,9 @@
         <p id="admin-register-success" class="success-message"></p>
 
         <form onsubmit="handleAdminRegister(event)">
-            <input type="text" id="setup-key" placeholder="Setup Key (ADMIN_SETUP_KEY)" required>
+            <input type="password" autocomplete="off" id="setup-key" placeholder="Setup Key (ADMIN_SETUP_KEY)" required>
             <input type="text" id="new-username" placeholder="Admin Username" required>
-            <input type="password" id="new-password" placeholder="Admin Password" required>
+            <input type="password" id="new-password" minlength="12" maxlength="256" title="Use at least 12 characters" placeholder="Admin Password" required>
             <button type="submit">Create Admin</button>
         </form>
 
@@ -37,7 +39,7 @@
             const username = document.getElementById('new-username').value;
             const password = document.getElementById('new-password').value;
 
-            const res = await fetch('/api/admin-register', {
+            const res = await apiFetch('/api/admin-register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ setup_key, username, password })

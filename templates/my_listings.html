@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="/static/request.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Listings — Lost &amp; Found</title>
@@ -36,7 +38,10 @@
         </div>
 
         <div class="sidepanel-footer">
-            <hr> <a href="/"><span class="material-symbols-outlined">logout</span>Logout</a>
+            <hr> <form method="post" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Logout</button>
+        </form>
         </div>
     </aside>
 
@@ -81,7 +86,7 @@
                         <div class="ml-card" id="listing-{{ listing.id }}">
                             <div class="ml-card-img" onclick="location.href='/listing-info?id={{ listing.id }}'">
                                 {% if listing.image_url %}
-                                    <img src="{{ url_for('static', filename=listing.image_url) }}" alt="{{ listing.item_name }}">
+                                    <img src="/{{ listing.image_url }}" alt="{{ listing.item_name }}">
                                 {% else %}
                                     <div class="ml-no-image">
                                         <span class="ml-no-image-icon">📷</span>
@@ -126,7 +131,7 @@
                         <div class="ml-card ml-card-claimed">
                             <div class="ml-card-img" onclick="location.href='/listing-info?id={{ listing.id }}'">
                                 {% if listing.image_url %}
-                                    <img src="{{ url_for('static', filename=listing.image_url) }}" alt="{{ listing.item_name }}">
+                                    <img src="/{{ listing.image_url }}" alt="{{ listing.item_name }}">
                                 {% else %}
                                     <div class="ml-no-image">
                                         <span class="ml-no-image-icon">📷</span>

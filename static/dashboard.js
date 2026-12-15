@@ -28,62 +28,29 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(updateTimestamps, 60000);
 
 
-    // SEARCH LOGIC — uses live querySelectorAll so newly polled cards are included
-    if (searchInput) {
-        searchInput.addEventListener('keyup', () => {
-            const query = searchInput.value.toLowerCase();
-            let visibleCount = 0;
-
-            document.querySelectorAll('.card').forEach(card => {
-                const text = card.innerText.toLowerCase();
-                const match = query === '' || text.includes(query);
-                card.style.display = match ? '' : 'none';
-                if (match) visibleCount++;
-            });
-
-            if (noResults) noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+    function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        const category = document.querySelector('.filter-menu a.active').textContent.trim().toLowerCase();
+        let count = 0;
+        const cards = document.querySelectorAll('.card');
+        cards.forEach(card => {
+            const claimed = card.dataset.status === 'claimed';
+            const included = category === 'all items' || (category === 'claimed'
+                ? claimed : !claimed && card.dataset.category === category);
+            const show = included && card.textContent.toLowerCase().includes(query);
+            card.style.display = show ? '' : 'none';
+            if (show) count++;
         });
+        noClaimed.style.display = !count && category === 'claimed' && !query ? 'block' : 'none';
+        noResults.style.display = !count && cards.length && noClaimed.style.display === 'none' ? 'block' : 'none';
     }
 
-    // FILTER LOGIC — same, uses live querySelectorAll
-    filterLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-
-            const category = link.innerText.toLowerCase();
-
-            filterLinks.forEach(l => l.classList.remove('active'));
-            link.classList.add('active');
-
-            let visibleCount = 0;
-
-            document.querySelectorAll('.card').forEach(card => {
-                const cardCategory = card.dataset.category;
-                const status = card.dataset.status;
-
-                let show = false;
-
-                if (category === "all items") {
-                    show = true;
-                } else if (category === "claimed") {
-                    show = (status === "claimed");
-                } else {
-                    show = (cardCategory === category && status !== "claimed");
-                }
-
-                card.style.display = show ? '' : 'none';
-                if (show) visibleCount++;
-            });
-
-            if (category === "claimed") {
-                noClaimed.style.display = visibleCount === 0 ? 'block' : 'none';
-                noResults.style.display = 'none';
-            } else {
-                noResults.style.display = visibleCount === 0 ? 'block' : 'none';
-                noClaimed.style.display = 'none';
-            }
-        });
-    });
+    searchInput.addEventListener('input', applyFilters);
+    filterLinks.forEach(link => link.addEventListener('click', event => {
+        event.preventDefault();
+        filterLinks.forEach(item => item.classList.toggle('active', item === link));
+        applyFilters();
+    }));
 
     // LIVE POLLING — checks for new listings every 30 seconds
     const grid = document.getElementById('listings-grid');
@@ -94,12 +61,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function esc(str) {
         const d = document.createElement('div');
         d.textContent = str || '';
-        return d.innerHTML;
+        return d.innerHTML.replace(/"/g, '&quot;');
     }
 
     function buildCard(post) {
         const imgHtml = post.image_url
-            ? `<img src="/static/${esc(post.image_url)}" alt="${esc(post.item_name)}">`
+            ? `<img src="/${esc(post.image_url)}" alt="${esc(post.item_name)}">`
             : `<div class="card-no-image"><span class="card-no-image-icon">📷</span><span class="card-no-image-label">No photo</span></div>`;
 
         const claimedOverlay = post.is_claimed ? '<div class="claimed-overlay">CLAIMED</div>' : '';
@@ -123,19 +90,6 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `;
 
-        // Apply current active filter to the new card so it doesn't appear when filtered out
-        const activeLink = document.querySelector('.filter-menu a.active');
-        const activeCategory = activeLink ? activeLink.innerText.toLowerCase() : 'all items';
-        if (activeCategory !== 'all items') {
-            const cardCat = (post.category || '').toLowerCase();
-            const status = post.is_claimed ? 'claimed' : 'active';
-            if (activeCategory === 'claimed') {
-                card.style.display = status === 'claimed' ? '' : 'none';
-            } else {
-                card.style.display = (cardCat === activeCategory && status !== 'claimed') ? '' : 'none';
-            }
-        }
-
         return card;
     }
 
@@ -154,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function pollNewListings() {
-        fetch(`/api/listings/feed?since_id=${latestId}`)
+        apiFetch(`/api/listings/feed?since_id=${latestId}`)
             .then(r => r.json())
             .then(data => {
                 const { new_posts, active_ids } = data;
@@ -167,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
 
-                if (!new_posts.length) return;
+                if (!new_posts.length) return applyFilters();
 
                 // Remove empty state if it exists
                 const emptyState = document.getElementById('empty-state');
@@ -186,9 +140,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     setTimeout(() => card.classList.remove('card-highlight'), 1500);
                 });
 
+                applyFilters();
                 showToast(new_posts.length);
             })
-            .catch(() => {});
+            .catch(() => console.warn('Listing refresh failed'));
     }
 
     setInterval(pollNewListings, 30000);

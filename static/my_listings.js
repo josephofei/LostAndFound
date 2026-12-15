@@ -22,7 +22,7 @@ function editListing(id) {
 /* DELETE LISTING */
 function deleteListing(id) {
     if (confirm("Are you sure you want to delete this listing? This action cannot be undone.")) {
-        fetch(`/delete-listing/${id}`, { method: "POST" })
+        apiFetch(`/delete-listing/${id}`, { method: "POST" })
         .then(res => res.json())
         .then(data => {
             if (data.success) {

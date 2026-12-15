@@ -4,7 +4,7 @@ async function handleAdminLogin(event) {
     const username = document.getElementById("admin-username").value;
     const password = document.getElementById("admin-password").value;
 
-    const response = await fetch("/api/admin-login", {
+    const response = await apiFetch("/api/admin-login", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -26,7 +26,7 @@ async function handleAdminLogin(event) {
 
 
 async function toggleBan(accountId) {
-    const response = await fetch(`/api/admin/toggle-ban/${accountId}`, {
+    const response = await apiFetch(`/api/admin/toggle-ban/${accountId}`, {
         method: "POST"
     });
 
@@ -45,7 +45,7 @@ async function deletePost(postId) {
 
     if (!confirmed) return;
 
-    const response = await fetch(`/api/admin/delete-post/${postId}`, {
+    const response = await apiFetch(`/api/admin/delete-post/${postId}`, {
         method: "POST"
     });
 
@@ -60,7 +60,7 @@ async function deletePost(postId) {
 
 
 async function toggleClaimed(postId) {
-    const response = await fetch(`/api/admin/toggle-claimed/${postId}`, {
+    const response = await apiFetch(`/api/admin/toggle-claimed/${postId}`, {
         method: "POST"
     });
 

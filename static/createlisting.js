@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Submitting…'; }
 
         try {
-            const res  = await fetch('/api/listings', { method: 'POST', body: formData });
+            const res  = await apiFetch('/api/listings', { method: 'POST', body: formData });
             const data = await res.json();
 
             if (data.success) {

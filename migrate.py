@@ -1,54 +1,45 @@
-"""
-Run this to apply database migrations:
-    python migrate.py
+"""Add known missing columns and tables. Never drop or rebuild tables."""
 
-Migrations applied:
-  1. admin.user_id made nullable (standalone admin accounts)
-  2. report.reason column added
-"""
-from app import app
-from sqlalchemy import text, inspect as sa_inspect
+from sqlalchemy import inspect, text
+from models import db
 
-with app.app_context():
-    from models import db
 
-    inspector = sa_inspect(db.engine)
+def initialize():
+    columns = {
+        "post": {"claimed_at": "TIMESTAMP"},
+        "account": {"created_at": "TIMESTAMP"},
+        "user": {"nickname": "VARCHAR(255)", "pronouns": "VARCHAR(100)"},
+        "report": {"reason": "VARCHAR(255)"},
+    }
+    with db.engine.begin() as conn:
+        inspector = inspect(conn)
+        for table in db.metadata.sorted_tables:
+            if not inspector.has_table(table.name):
+                continue
+            existing = {
+                column["name"]: column for column in inspector.get_columns(table.name)
+            }
+            missing = set(table.columns.keys()) - existing.keys()
+            unsupported = missing - columns.get(table.name, {}).keys()
+            if unsupported:
+                raise RuntimeError(
+                    f"Manual migration required for {table.name}: {sorted(unsupported)}"
+                )
+            if table.name == "admin" and not existing["user_id"]["nullable"]:
+                raise RuntimeError(
+                    "Legacy admin.user_id must be made nullable in a reviewed migration"
+                )
+            for field in missing:
+                sql_type = columns[table.name][field]
+                conn.execute(
+                    text(f'ALTER TABLE "{table.name}" ADD COLUMN "{field}" {sql_type}')
+                )
+        db.metadata.create_all(conn)
 
-    # --- Migration 1: admin.user_id nullable ---
-    columns = inspector.get_columns('admin')
-    user_id_col = next((c for c in columns if c['name'] == 'user_id'), None)
 
-    if user_id_col and not user_id_col.get('nullable', True):
-        print("Fixing admin.user_id (currently NOT NULL)...")
-        with db.engine.connect() as conn:
-            with conn.begin():
-                conn.execute(text("""
-                    CREATE TABLE _admin_new (
-                        id INTEGER NOT NULL,
-                        user_id INTEGER,
-                        admin_username VARCHAR(255) NOT NULL UNIQUE,
-                        admin_password VARCHAR(255) NOT NULL,
-                        PRIMARY KEY (id)
-                    )
-                """))
-                conn.execute(text(
-                    "INSERT OR IGNORE INTO _admin_new SELECT * FROM admin"
-                ))
-                conn.execute(text("DROP TABLE admin"))
-                conn.execute(text("ALTER TABLE _admin_new RENAME TO admin"))
-        print("Done! admin.user_id is now nullable.")
-    else:
-        print("[1] admin.user_id already nullable — skipped.")
+if __name__ == "__main__":
+    from app import app
 
-    # --- Migration 2: report.reason column ---
-    report_cols = [c['name'] for c in inspector.get_columns('report')]
-    if 'reason' not in report_cols:
-        print("Adding report.reason column...")
-        with db.engine.connect() as conn:
-            with conn.begin():
-                conn.execute(text(
-                    "ALTER TABLE report ADD COLUMN reason VARCHAR(255)"
-                ))
-        print("Done! report.reason column added.")
-    else:
-        print("[2] report.reason already exists — skipped.")
+    with app.app_context():
+        initialize()
+        print("Schema ready")

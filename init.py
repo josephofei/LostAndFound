@@ -1,8 +1,7 @@
-#Initializes DB
 from app import app
-from models import db
+from migrate import initialize
 
-# This creates the application context so SQLAlchemy knows which app it is working with
-with app.app_context():
-    db.create_all()
-    print("Database tables created successfully!")
+if __name__ == "__main__":
+    with app.app_context():
+        initialize()
+        print("Database ready")
