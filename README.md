@@ -8,9 +8,11 @@ LostAndFound began as a collaborative CSC 330 software engineering project at So
 
 ---
 
+See the [API reference](API.md) for session setup, search filters and claim decisions. The current dashboard retains client-side filters and direct owner status controls. Claim requests are API-only.
+
 ## Features
 
-- **Post listings** — Upload a photo, add a description, category, and location for any found item
+- **Post listings** — Upload a photo, add a description, category, and location for a lost or found item
 - **Live dashboard** — Auto-refreshes every 30 seconds to show newly posted items without a manual page reload
 - **Search & filter** — Filter listings by category (Accessories, Apparel, Books, Electronics, etc.) or search by keyword
 - **Claim toggle** — Listing owners can mark their post as Claimed/Active; claimed items get a visual overlay
@@ -57,13 +59,18 @@ python dev.py
 ```
 
 Open [127.0.0.1:5055](http://127.0.0.1:5055/). The launcher initializes
-`instance/development.sqlite3` separately from the old inspection database,
+`instance/modernization.sqlite3` separately from the old inspection database,
 blocks outbound connections and suppresses mail. Create synthetic accounts in
 this database. Use 12–256 characters for new passwords. Tests use temporary
 SQLite databases and capture email in memory. Optional browser logic checks
 run with `node --test tests/browser.test.js`.
 
 ### Database and operations
+
+The factory accepts `local`, `test` and `production` (default). Use `dev.py` for offline local operation. The test configuration ignores deployment settings. To repeat the optional PostgreSQL suite, run `python tests/postgres.py /path/to/postgresql/bin` as a non-root user with a local PostgreSQL installation. The runner creates a temporary cluster inside .venv with TCP disabled and removes it at exit.
+
+Alembic revision 001 creates or adopts the known schema. Revision 002 adds listing types, colors, claim decisions and indexes. Legacy types stay NULL until explicitly selected. Duplicate profiles need review. Upgrades are forward-only. Test on a disposable copy first and restore a backup for rollback. Run a single migration process before starting workers.
+
 
 Use `python migrate.py` once against a backed-up database before starting
 production workers. It creates missing tables and adds known nullable fields.
@@ -83,7 +90,13 @@ remain until reviewed. The command is not scheduled by this repository.
 
 ```
 LostAndFound/
-├── app.py               # Flask routes and API endpoints
+├── app.py               # Application factory
+├── config.py            # Local, test and production settings
+├── routes/              # Flask blueprints
+├── services/            # Listings and claims
+├── security.py          # Authentication blueprint and request guards
+├── responses.py         # JSON conventions and errors
+├── migrations/          # Alembic environment and revisions
 ├── models.py            # SQLAlchemy database models
 ├── requirements.txt
 ├── Dockerfile           # Container config for GCP Cloud Run
@@ -112,7 +125,8 @@ LostAndFound/
 |---|---|
 | `Account` | Stores name, email, hashed password, and creation date |
 | `User` | Student profile linked to an Account (username, nickname, pronouns, student ID) |
-| `Post` | A found-item listing with category, location, image, and claim status |
+| `Post` | A lost, found or unclassified legacy listing with category, location, image, and claim status |
+| `Claim` | Requester, listing, decision state and creation time |
 | `Message` | Direct message between two users tied to a specific listing |
 | `Report` | A report filed against a listing, reviewed by admins |
 | `Admin` | Administrator credentials with an optional profile link |

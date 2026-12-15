@@ -73,6 +73,10 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="listing-type">Listing type</label>
+                    <select id="listing-type" required><option value="">Select lost or found</option><option value="lost">Lost</option><option value="found">Found</option></select>
+                    <label for="listing-color">Color (optional)</label>
+                    <input type="text" id="listing-color" maxlength="40" value="">
                     <label for="listing-category">Category <span class="required-star">*</span></label>
                     <select id="listing-category" title="Select category" required>
                         <option value="">— Select category —</option>
@@ -106,11 +110,11 @@
                         name="description"
                         required 
                         rows="4"
-                        maxlength="150"
+                        maxlength="1000"
                         placeholder="Color, brand, any identifying features...">{{ post.description if post else '' }}</textarea>
                     
                     <div class="char-counter-wrapper">
-                        <span id="current-chars">0</span>/150 characters
+                        <span id="current-chars">0</span>/1000 characters
                     </div>
                 </div>
 

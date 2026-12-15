@@ -52,11 +52,11 @@ test('late messages cannot replace a newer chat', async () => {
     }, {apiFetch: () => new Promise(resolve => responses.push(resolve))});
     const first = vm.runInContext('activePostId=1;activeOtherUserId=2;fetchMessages()', context);
     const next = vm.runInContext('activeOtherUserId=3;fetchMessages()', context);
-    responses[1]({json:async () => []});
+    responses[1]({json:async () => ({items: []})});
     await next;
     assert.match(box.innerHTML,/No messages yet/);
     box.innerHTML = 'new conversation';
-    responses[0]({json:async () => []});
+    responses[0]({json:async () => ({items: []})});
     await first;
     assert.equal(box.innerHTML,'new conversation');
 });

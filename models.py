@@ -66,6 +66,10 @@ class Post(db.Model):
     image_url = db.Column(db.String(500))
     is_claimed = db.Column(db.Boolean, default=False)
     claimed_at = db.Column(db.DateTime, nullable=True)
+    listing_type = db.Column(
+        db.String(5), db.CheckConstraint("listing_type IN ('lost','found')")
+    )
+    color = db.Column(db.String(40))
 
     reports = db.relationship("Report", backref="post", cascade="all, delete-orphan")
     messages = db.relationship("Message", backref="post", cascade="all, delete-orphan")
@@ -112,3 +116,37 @@ class SecurityState(db.Model):
     admin_id = db.Column(db.Integer, db.ForeignKey("admin.id"), index=True)
     attempts = db.Column(db.Integer, default=0, nullable=False)
     expires = db.Column(db.DateTime, index=True, nullable=False)
+
+
+class Claim(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(
+        db.Integer, db.ForeignKey("post.id", ondelete="CASCADE"), nullable=False
+    )
+    requester_id = db.Column(
+        db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False
+    )
+    state = db.Column(db.String(10), nullable=False, default="pending")
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    __table_args__ = (
+        db.CheckConstraint("state IN ('pending','approved','rejected','closed')"),
+    )
+
+
+db.Index("ix_owner", Post.user_id, Post.post_date)
+db.Index("ix_filter", Post.listing_type, Post.is_claimed, Post.post_date)
+db.Index("ix_thread", Message.post_id, Message.sender_id, Message.receiver_id)
+db.Index("uq_profile", User.account_id, unique=True)
+db.Index("ix_requester", Claim.requester_id)
+for state, keys in [
+    ("pending", [Claim.post_id, Claim.requester_id]),
+    ("approved", [Claim.post_id]),
+]:
+    condition = Claim.state == state
+    db.Index(
+        "uq_" + state,
+        *keys,
+        unique=True,
+        sqlite_where=condition,
+        postgresql_where=condition
+    )

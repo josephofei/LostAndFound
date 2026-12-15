@@ -2,7 +2,7 @@ import secrets
 from datetime import datetime, timedelta
 import pytest
 from werkzeug.security import check_password_hash
-from app import app
+from conftest import app
 from delivery import mail
 from models import Account, Admin, SecurityState, db
 from conftest import post

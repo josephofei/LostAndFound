@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from flask import Blueprint, abort, current_app, g, jsonify, redirect, request, session
 from flask_mail import Message as Email
-from flask_wtf.csrf import CSRFProtect, CSRFError
+from flask_wtf.csrf import CSRFProtect, generate_csrf
 from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -105,10 +105,6 @@ def load_identity():
 def protect(app):
     CSRFProtect(app)
 
-    @app.errorhandler(CSRFError)
-    def invalid_csrf(error):
-        return jsonify(success=False, message="Refresh this page and try again."), 400
-
     @app.before_request
     def authorize():
         if request.endpoint is None:
@@ -120,12 +116,13 @@ def protect(app):
                 abort(404)
             return
         if request.endpoint in {
-            "login",
-            "register",
-            "forgot_password",
-            "admin_login_page",
-            "admin_register_page",
+            "pages.login",
+            "pages.register",
+            "pages.forgot_password",
+            "pages.admin_login_page",
+            "pages.admin_register_page",
         } or request.endpoint in {
+            "auth.csrf",
             "auth.register",
             "auth.login",
             "auth.logout",
@@ -144,13 +141,15 @@ def protect(app):
             session.clear()
             if request.method == "GET" and not request.path.startswith("/api/"):
                 return redirect(
-                    "/admin-login" if request.endpoint == "admin_dashboard" else "/"
+                    "/admin-login"
+                    if request.endpoint == "admin.admin_dashboard"
+                    else "/"
                 )
             abort(401)
-        if request.endpoint.startswith("admin_"):
+        if request.blueprint == "admin":
             if not g.get("admin"):
                 abort(403)
-        elif request.endpoint == "photo" and g.get("admin"):
+        elif request.endpoint == "listings.photo" and g.get("admin"):
             return
         elif not g.get("user"):
             abort(403)
@@ -199,11 +198,23 @@ def sign_in(account=None, admin=None):
     return jsonify(success=True, redirect="/admin" if admin else "/dashboard")
 
 
+@auth.get("/api/csrf")
+def csrf():
+    return jsonify(
+        csrf_token=generate_csrf(),
+        community=current_app.config["COMMUNITY_NAME"],
+        domain=current_app.config["CAMPUS_DOMAIN"],
+    )
+
+
+@auth.post("/api/logout")
 @auth.post("/logout")
 @auth.post("/admin-logout")
 def logout():
     clear_login()
     db.session.commit()
+    if request.path == "/api/logout":
+        return jsonify(success=True)
     return redirect("/admin-login" if request.path == "/admin-logout" else "/", 303)
 
 
@@ -213,8 +224,12 @@ def credentials(action):
     identity = text(data, field, 254)
     if field == "email":
         identity = identity.lower()
-        if not re.fullmatch(r"[a-z0-9][a-z0-9._+%-]{0,63}@southernct\.edu", identity):
-            abort(400, "Use a valid SouthernCT email.")
+        if not re.fullmatch(
+            r"[a-z0-9][a-z0-9._+%-]{0,63}@"
+            + re.escape(current_app.config["CAMPUS_DOMAIN"]),
+            identity,
+        ):
+            abort(400, "Use a valid campus email.")
     throttle(action, identity.lower())
     return data, identity
 

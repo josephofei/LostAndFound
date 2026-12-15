@@ -66,6 +66,10 @@
             </div>
 
             <div class="form-group">
+                <label for="listing-type">Listing type</label>
+                <select id="listing-type" required><option value="">Select lost or found</option><option value="lost" {% if post.listing_type == 'lost' %}selected{% endif %}>Lost</option><option value="found" {% if post.listing_type == 'found' %}selected{% endif %}>Found</option></select>
+                <label for="listing-color">Color (optional)</label>
+                <input type="text" id="listing-color" maxlength="40" value="{{ post.color or '' }}">
                 <label for="listing-category">Category:</label>
                 <select id="listing-category" required title="Select the item category">
                     <option value="">— Select —</option>
@@ -99,11 +103,11 @@
                     name="description"
                     required 
                     rows="4"
-                    maxlength="150"
+                    maxlength="1000"
                     placeholder="Color, brand, any identifying features...">{{ post.description }}</textarea>
                 
                 <div class="char-counter-wrapper">
-                    <span id="current-chars">0</span>/150 characters
+                    <span id="current-chars">0</span>/1000 characters
                 </div>
             </div>
 
@@ -153,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const updateCounter = () => {
             const len = descriptionArea.value.length;
             charDisplay.textContent = len;
-            if (len >= 150) {
+            if (len >= 1000) {
                 charDisplay.classList.add('limit-reached');
             } else {
                 charDisplay.classList.remove('limit-reached');
@@ -184,6 +188,10 @@ document.getElementById('edit-listing-form').addEventListener('submit', function
     e.preventDefault();
     const postId = "{{ post.id }}";
     const formData = new FormData();
+    const kind = document.getElementById('listing-type');
+    if (!kind.reportValidity()) return;
+    formData.append('listing_type', kind.value);
+    formData.append('color', document.getElementById('listing-color').value);
     formData.append('date_found', document.getElementById('listing-date').value);
     formData.append('item_name', document.getElementById('listing-title').value);
     formData.append('description', document.getElementById('listing-description').value);

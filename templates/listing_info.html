@@ -64,7 +64,7 @@
              data-post-name="{{ post.item_name if post else '' }}"
              data-owner-name="{{ post.author.account.name if post and post.author and post.author.account else '' }}">
 
-            <h1 class="listing-title">{{ post.item_name if post else 'Listing Not Found' }}</h1>
+            <h1 class="listing-title">{{ post.item_name if post else 'Listing Not Found' }}</h1><p>{{ post.listing_type or 'unspecified' }}{% if post.color %} · {{ post.color }}{% endif %}</p>
 
             <div class="listing-image-wrapper">
                 <div class="listing-image">

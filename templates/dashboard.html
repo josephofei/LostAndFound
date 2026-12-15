@@ -100,7 +100,7 @@
                     {% endif %}
 
                     {% if post.category %}
-                        <span class="card-badge">{{ post.category }}</span>
+                        <span class="card-badge">{{ post.listing_type or 'unspecified' }} · {{ post.category }}</span>
                     {% endif %}
                 </div>
 

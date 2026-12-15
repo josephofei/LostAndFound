@@ -3,7 +3,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 from sqlalchemy import inspect
-from app import app
+from conftest import app
 from models import Account, User, Post, Message, Report, Feedback, SecurityState, db
 from migrate import initialize
 from delivery import mail
@@ -78,7 +78,7 @@ def test_claim_cleanup(owner, admin, student):
     "field,value",
     [
         ("title", " "),
-        ("description", "a" * 151),
+        ("description", "a" * 1001),
         ("category", "Invalid"),
         ("location", ""),
         ("date_found", "2025-02-30"),
@@ -139,12 +139,12 @@ def test_messages_are_private(owner, student):
         )
     assert len(outbox) == 1
     assert third.get(url + "?other_user_id=2").status_code == 403
-    assert third.get(url + "?other_user_id=1").json == []
-    assert third.get("/api/conversations").json == []
+    assert third.get(url + "?other_user_id=1").json["items"] == []
+    assert third.get("/api/conversations").json["items"] == []
     assert post(third, url, json=dict(receiver_id=2, text="Hello")).status_code == 403
-    assert owner.get(url + "?other_user_id=2").json[0]["text"] == "Hello"
+    assert owner.get(url + "?other_user_id=2").json["items"][0]["text"] == "Hello"
     assert post(owner, url, json=dict(receiver_id=2, text="Reply")).status_code == 200
-    assert len(sender.get(url + "?other_user_id=1").json) == 2
+    assert len(sender.get(url + "?other_user_id=1").json["items"]) == 2
 
 
 def test_reports_feedback_and_account_deletion(owner, student, admin):
@@ -223,7 +223,7 @@ def test_owner_delete_cascades_and_removes_image(student, fields, tmp_path):
     with app.app_context():
         assert Account.query.count() == User.query.count() == 1
         assert not any(m.query.count() for m in (Post, Report, Message))
-        assert (
+        assert db.engine.name != "sqlite" or (
             not db.session.connection()
             .exec_driver_sql("PRAGMA foreign_key_check")
             .all()

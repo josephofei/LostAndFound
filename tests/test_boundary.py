@@ -1,5 +1,5 @@
 import secrets
-from app import app
+from conftest import app
 from models import db, Account, User, Post
 from werkzeug.security import generate_password_hash
 

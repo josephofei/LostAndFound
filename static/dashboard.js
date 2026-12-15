@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : `<div class="card-no-image"><span class="card-no-image-icon">📷</span><span class="card-no-image-label">No photo</span></div>`;
 
         const claimedOverlay = post.is_claimed ? '<div class="claimed-overlay">CLAIMED</div>' : '';
-        const badge = post.category ? `<span class="card-badge">${esc(post.category)}</span>` : '';
+        const badge = post.category ? `<span class="card-badge">${esc(post.listing_type || 'unspecified')} · ${esc(post.category)}</span>` : '';
 
         const card = document.createElement('div');
         card.className = 'card card-highlight';

@@ -1,26 +1,9 @@
 """Set the database and network boundary before importing application code."""
 
 import re
-import os
 import secrets
 import socket
-import tempfile
-from pathlib import Path
 import pytest
-
-sandbox = tempfile.TemporaryDirectory()
-directory = Path(sandbox.name)
-os.environ.update(
-    DATABASE_URL="sqlite:///" + str(directory / "test.sqlite3"),
-    SECRET_KEY=secrets.token_hex(32),
-    ADMIN_SETUP_KEY=secrets.token_hex(32),
-    MAIL_USERNAME="tests@example.invalid",
-    MAIL_PASSWORD="",
-    ENABLE_MAIL="0",
-    APP_ENV="test",
-    PYTHON_DOTENV_DISABLED="1",
-    FLASK_DEBUG="0",
-)
 
 
 def offline(*args, **kwargs):
@@ -30,34 +13,63 @@ def offline(*args, **kwargs):
 guard = pytest.MonkeyPatch()
 guard.setattr(socket.socket, "connect", offline)
 guard.setattr(socket, "getaddrinfo", offline)
-import app as site
+from app import create_app
+
+import os
+from sqlalchemy.engine import URL
+
+cluster = os.getenv("PORTFOLIO_TEST_SOCKET")
+url = (
+    URL.create(
+        "postgresql+psycopg2",
+        username="postgres",
+        database="portfolio_test",
+        query={"host": cluster},
+    ).render_as_string()
+    if cluster
+    else None
+)
+app = create_app("test", testing_url=url)
 from models import db
+from migrate import initialize
 
 
 def pytest_unconfigure(config):
     guard.undo()
-    sandbox.cleanup()
 
 
 @pytest.fixture(autouse=True)
-def isolated(tmp_path):
-    site.app.config.update(
+def isolated(tmp_path, request):
+    app.config.update(
         TESTING=True, UPLOAD_FOLDER=str(tmp_path), MAIL_SUPPRESS_SEND=True
     )
-    site.app.extensions["mail"].suppress = True
-    with site.app.app_context():
-        assert db.engine.name == "sqlite"
-        assert Path(db.engine.url.database).resolve().parent == directory.resolve()
-        db.create_all()
+    app.extensions["mail"].suppress = True
+    with app.app_context():
+        if cluster:
+            assert (
+                db.engine.name == "postgresql"
+                and db.engine.url.query["host"] == cluster
+            )
+        assert app.testing and db.engine.url.database in (
+            None,
+            ":memory:",
+            "portfolio_test",
+        )
+        if request.node.name == "test_additive_migration_preserves_rows":
+            db.create_all()
+        elif request.node.name != "test_legacy_upgrade":
+            initialize()
     yield
-    with site.app.app_context():
+    with app.app_context():
         db.session.remove()
         db.drop_all()
+        with db.engine.begin() as conn:
+            conn.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
 
 
 @pytest.fixture
 def client():
-    return site.app.test_client()
+    return app.test_client()
 
 
 def post(c, path, **kwargs):
@@ -69,7 +81,7 @@ def post(c, path, **kwargs):
 @pytest.fixture
 def student():
     def create():
-        c = site.app.test_client()
+        c = app.test_client()
         login = dict(
             email=secrets.token_hex(8) + "@southernct.edu",
             password=secrets.token_urlsafe(),
@@ -86,13 +98,13 @@ def student():
 
 @pytest.fixture
 def admin():
-    c = site.app.test_client()
+    c = app.test_client()
     login = dict(username="test-admin", password=secrets.token_urlsafe())
     assert (
         post(
             c,
             "/api/admin-register",
-            json=dict(login, setup_key=site.app.config["ADMIN_SETUP_KEY"]),
+            json=dict(login, setup_key=app.config["ADMIN_SETUP_KEY"]),
         ).status_code
         == 200
     )
@@ -104,6 +116,7 @@ def admin():
 def fields():
     return dict(
         title="Book",
+        listing_type="found",
         category="Books",
         description="Blue",
         location="Buley Library",

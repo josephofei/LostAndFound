@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function loadConversations() {
     const version = ++inboxRequest;
     const res = await apiFetch('/api/conversations');
-    const convos = await res.json();
+    const {items: convos} = await res.json();
 
     if (version !== inboxRequest || !Array.isArray(convos)) return;
     const list  = document.getElementById('inbox-list');
@@ -110,7 +110,7 @@ async function fetchMessages() {
     if (activePostId === null || activePostId === undefined) return;
     const version = ++requestId;
     const res = await apiFetch(`/api/messages/${activePostId}?other_user_id=${activeOtherUserId}`);
-    const msgs = await res.json();
+    const {items: msgs} = await res.json();
 
     if (version !== requestId || !Array.isArray(msgs)) return;
 

@@ -9,4 +9,4 @@ COPY . .
 
 ENV PORT=8080
 
-CMD exec gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 60 app:app
+CMD exec gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 60 'app:create_app()'

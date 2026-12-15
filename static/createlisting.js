@@ -92,6 +92,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const formData = new FormData();
+        const kind = document.getElementById('listing-type');
+        if (!kind.reportValidity()) return;
+        formData.append('listing_type', kind.value);
+        formData.append('color', document.getElementById('listing-color').value);
         formData.append('title',       title.value.trim());
         formData.append('date_found',  dateEl ? dateEl.value : '');
         formData.append('description', desc.value.trim());
@@ -140,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function() {
             charDisplay.textContent = len;
 
             // Add red color class if at maximum capacity
-            if (len >= 150) {
+            if (len >= 1000) {
                 charDisplay.classList.add('limit-reached');
             } else {
                 charDisplay.classList.remove('limit-reached');

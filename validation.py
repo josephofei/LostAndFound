@@ -54,13 +54,33 @@ def integer(value):
 
 
 def listing(post, creating):
-    form = request.form
-    post.item_name = text(form, "title" if creating else "item_name", 120)
-    post.description = text(form, "description", 150)
-    post.category = text(form, "category", 100)
-    post.location = text(form, "location", 255)
-    if post.category not in CATEGORIES or post.location not in LOCATIONS:
-        abort(400, "Invalid category or location.")
+    data = body() if request.is_json else request.form
+    if any(k in data for k in ("status", "is_claimed", "user_id", "claimed_at")):
+        abort(400)
+    if creating or "title" in data or "item_name" in data:
+        post.item_name = text(
+            data, "item_name" if "item_name" in data else "title", 120
+        )
+    if creating or "description" in data:
+        description = text(data, "description", 1000)
+        if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", description):
+            abort(400)
+        post.description = description
+    for key, choices, limit in (
+        ("category", CATEGORIES, 100),
+        ("location", LOCATIONS, 255),
+        ("listing_type", {"lost", "found"}, 5),
+    ):
+        if creating or key in data:
+            value = text(data, key, limit)
+            if value not in choices:
+                abort(400, "Invalid " + key + ".")
+            setattr(post, key, value)
+    if "color" in data:
+        post.color = text(data, "color", 40, True) or None
+    if not creating and "date_found" not in data:
+        return
+    form = data
     date = text(form, "date_found", 10)
     try:
         post.post_date = datetime.strptime(date, "%Y-%m-%d")

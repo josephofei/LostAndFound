@@ -3,7 +3,7 @@ services:
     name: lostandfound
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: python init.py && gunicorn app:app
+    startCommand: python init.py && gunicorn 'app:create_app()'
     envVars:
       - key: DATABASE_URL
         fromDatabase:

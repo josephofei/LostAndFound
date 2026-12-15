@@ -22,7 +22,7 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parent
     os.chdir(root)
     sys.addaudithook(offline)
-    database = root / "instance" / "development.sqlite3"
+    database = root / "instance" / "modernization.sqlite3"
     if database.parent.is_symlink() or database.is_symlink():
         raise RuntimeError("Use a local instance directory")
     os.environ.update(
@@ -33,7 +33,9 @@ if __name__ == "__main__":
         MAIL_PASSWORD="",
         FLASK_DEBUG="0",
     )
-    from app import app
+    from app import create_app
+
+    app = create_app("local")
     from migrate import initialize
 
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
